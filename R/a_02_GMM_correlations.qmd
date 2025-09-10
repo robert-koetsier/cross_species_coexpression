@@ -1,0 +1,418 @@
+---
+title: "GMM expression correlations"
+author: "Robert Koetsier"
+format: html
+date: "2023-08-04"
+date-modified: last-modified
+abstract: |
+  In the 03a_... script I noticed that the normalization of gene expression in 
+  the MDb-MM was done per sample and not per taxon. I think there is a change to
+  learn more about the microbe interactions by doing taxon level normalization.
+  In this script I will normalize the KO specific gene expression using my 
+  taxon specific scaling approach, reconstruct GMMs, and then analyse the outcome
+  by checking the correlation between the GMMs.
+---
+
+```{r}
+#| include: false
+# Install packages if not installed yet
+if (!requireNamespace("tidyverse", quietly = TRUE)) install.packages("tidyverse")
+if (!requireNamespace("quarto", quietly = TRUE)) install.packages("quarto") # Required for finding the quarto project root
+if (!requireNamespace("remotes", quietly = TRUE)) install.packages("remotes")
+if (!requireNamespace("BiocManager", quietly = TRUE)) install.packages("BiocManager")
+if (!requireNamespace("microbiome", quietly = TRUE)) BiocManager::install("microbiome") # Required for syncomR
+if (!requireNamespace("phyloseq", quietly = TRUE)) BiocManager::install("phyloseq") # Required for syncomR
+if (!requireNamespace("edgeR", quietly = TRUE)) BiocManager::install("edgeR") # Required for syncomR
+if (!requireNamespace("syncomR", quietly = TRUE)) remotes::install_github("microsud/syncomR") # Dataset package
+if (!requireNamespace("ComplexHeatmap", quietly = TRUE)) BiocManager::install("ComplexHeatmap")
+# The below package makes the link between the genes, represented by their KO term,
+#   to the GMMs. It determines how many genes are found match to a GMM, and 
+#   whether the complete pathway is covered. It provides a score for this
+#   The package needs to be downloaded from github and than installed throught a
+#   command like the below terminal command.
+if (!requireNamespace("omixerRpm", quietly = TRUE)) system("R CMD INSTALL packages/omixerRpm_0.3.3.tar.gz")
+# WGCNA installation
+if (!requireNamespace("impute", quietly = TRUE)) BiocManager::install("impute") # WGCNA dependency
+if (!requireNamespace("preprocessCore", quietly = TRUE)) BiocManager::install("preprocessCore") # WGCNA dependency
+if (!requireNamespace("WGCNA", quietly = TRUE)) install.packages("WGCNA") # For clustering of expression
+# Network visualization package
+if (!requireNamespace("anvis", quietly=TRUE)) {
+    # devtools::install_github("VanderJag/anvis", build_vignettes = TRUE)
+    devtools::install_github("VanderJag/anvis") 
+}
+# To see instuction for creating network visualization
+# vignette("Vignette", package = "anvis")
+```
+
+## Load libraries
+
+```{r libraries, message=FALSE}
+#| message: false
+#| warning: false
+library(tidyverse) # Libraries to load files and do data wrangling
+library(omixerRpm)
+library(ComplexHeatmap)
+```
+
+## Set working directory
+
+```{r}
+# Set working directory to the project root
+
+# Assume we're either in the project directory, or one level below
+if (basename(getwd()) == "Interspecies correlation") setwd("04. Clustering/")
+wd <- quarto::quarto_inspect()$dir
+setwd(wd)
+addwd <- function(path) file.path(wd, path)
+```
+
+## Prepare expression data
+
+### Loading KEGG expression data
+
+The `syncomR` package has genes available with their KO annotation. Sometimes 
+genes are associated with multiple KO terms, so they will occur multiple times
+in the KEGG expression data.
+
+```{r}
+SynComRNAKEGG <- syncomR::SynComRNAKEGG %>% as_tibble()
+
+SynComRNAKEGG %>% head()
+
+# Order samples by the timeseries, 3 bioreactors per timepoint
+expr_samples <- c(
+    "F5T24","F6T24","F8T24",
+    "F5T28","F6T28","F8T28",
+    "F5T32","F6T32","F8T32",
+    "F5T48","F6T48","F8T48",
+    "F5T52","F6T52","F8T52",
+    "F5T56","F6T56","F8T56",
+    "F5T74A5","F6T74A5","F8T74A5",
+    "F5T152","F6T152","F8T152",
+    "F5T176","F6T176","F8T176",
+    "F5T240","F6T240","F8T240",
+    "F5T248","F6T248","F8T248",
+    "F5T264","F6T264","F8T264"
+)
+
+# KO can have multiple pathways assigned. This further pathway info is irrelevant
+#   to us, so we will remove pathway info. We only require RNA-seq counts, KO id, 
+#   Locus tag and strain.
+# This step already deviates from the original, because there only the for KO term
+#   that maps to a gene is kept.
+kegg_genes_uniq <- SynComRNAKEGG %>% 
+    select(BacterialStrain, KO, LocusTag, all_of(expr_samples)) %>% 
+    distinct() %>%  # with pathway info removed multiple rows look the same
+  arrange(BacterialStrain, LocusTag, KO)
+
+kegg_genes_uniq
+```
+
+### Filtering and normalization
+
+For performing WGCNA co-expression analysis I have already filtered and normalized
+genes. I used a filtering that keep only genes for which half of the samples has 
+at least 10 counts. I applied TMM normalization for each taxon specifically, using
+`edgeR::calcNormFactors(method = "TMM")`, and `edgeR::cpm()` to apply normalization
+using the effective library size scaling factors and to convert to cpm.
+
+The benefit of reusing this previous normalization is that in that analysis each
+gene only occurred once, not influencing the effective library size in an unwanted 
+way. I will use the normalized gene expression values and paste them with the 
+appropriate genes below, some rows with multiple KO terms will be pasted multiple 
+times.
+
+```{r}
+expr_filt_normed <- readRDS(file = addwd("data/intermediate/syncom_expr_filtered_tmm_for_wgcna.rds")) %>% 
+  # nested dataframes contain expression per species. rownames are gene names
+  # these need to be their own column to prevent loss during unnesting.
+  mutate(tmm = list(
+    tmm %>% 
+      rownames_to_column("LocusTag")
+  )) %>% 
+  unnest() %>% 
+  ungroup() 
+
+expr_filt_normed
+```
+
+### Combine KEGG and normalized expression data
+
+```{r}
+# Drop non-normalized expression
+kegg_gene_links <- kegg_genes_uniq %>% 
+  select(BacterialStrain, LocusTag, KO) %>% 
+  # Due to too many low expressed samples these strains are dropped
+  filter(!BacterialStrain %in% c("Blautia_hydrogenotrophica", "Agathobacter_rectalis")) 
+
+# Combine KEGG gene info with normalized expression 
+kegg_norm_expr <- kegg_gene_links %>% 
+  # Inner join to only keep the genes that both have an associated KO term, and
+  # that passed filtering for low expression
+  inner_join(expr_filt_normed,
+            by = join_by(BacterialStrain, LocusTag)) %>% 
+    # one important additional preparation step is to sum genes that have the same
+    # KO term. This is done otherwise internally by omixer. The issue with leaving
+    # it to the software is that at that point log transformation has been applied,
+    # summing after applying the log seems incorrect.
+    group_by(BacterialStrain, KO) %>% 
+    summarize(across(-LocusTag, .fns = sum), .groups = "drop") %>% 
+    # Transform, the hyperbolic arcsin presented here stabilizes the variance without needing pseudocount,
+    #   see http://doi.org/10.1186/s13059-021-02568-9
+    mutate(across(-c(BacterialStrain, KO), .fns = ~ log(.x + sqrt(.x^2 + 1)) ))
+
+kegg_norm_expr
+```
+
+## Calculate GMM expression
+
+```{r, eval=FALSE}
+#| column: screen-inset-shaded
+#| layout-ncol: 3
+
+# Reformat, when we use the rpm function with annotation = 2 it expects taxon 
+#   info in the first column and KO info in the second column.
+ko_expr_dat <- kegg_norm_expr %>% select(BacterialStrain, KO, all_of(expr_samples))
+ko_expr_dat[1:6, 1:5]
+
+gmm_db <- omixerRpm::loadDB("GMMs.v1.07_MDb-MM_curated")
+# Note that java development kit needs to be installed to run the following
+# I used:
+# [1] "java version \"20.0.2\" 2023-07-18"                                        
+# [2] "Java(TM) SE Runtime Environment (build 20.0.2+9-78)"                       
+# [3] "Java HotSpot(TM) 64-Bit Server VM (build 20.0.2+9-78, mixed mode, sharing)"
+gmm_MDBMM_result <- omixerRpm::rpm(ko_expr_dat, 
+                       minimum.coverage = 0.5, 
+                       annotation = 2, 
+                       module.db = gmm_db)
+
+# Save result
+# saveRDS(gmm_MDBMM_result,
+#         file = addwd("data/processed/GMM expression based on taxon normalized MDb-MM data.rds"))
+# Print to check
+gmm_MDBMM_result@coverage %>% as_tibble()
+gmm_MDBMM_result@abundance %>% as_tibble()
+gmm_MDBMM_result@annotation %>% as_tibble()
+```
+
+### Prepare data for correlation analysis
+
+```{r}
+gmm_MDBMM_result <- read_rds(file = addwd("data/processed/GMM expression based on taxon normalized MDb-MM data.rds"))
+
+# Reformat GMM description info -------------------------------
+gmm_descr <- gmm_MDBMM_result@db@module.names %>% 
+    as_tibble(rownames = "GMM_id") %>% 
+    rename("Description" = "V2")
+gmm_descr
+
+# Prepare informative GMM names --------------------------------
+
+# We will need to combine some information for convenient GMM names,
+#   so species names are better truncated.
+trunc_tax_name <- function(names) {
+  sapply(names, function(name) {
+      parts <- str_split_1(name, "_")
+      paste0(str_sub(parts[1], end = 3), "_", str_sub(parts[2], end = 3))
+  })
+}
+
+gmm_names <- gmm_MDBMM_result@annotation %>% 
+    mutate(Taxon = trunc_tax_name(Taxon)) %>% 
+    # add description to the gmm ids
+    left_join(gmm_descr, by = join_by(Module == GMM_id)) %>% 
+    mutate(mod_info = paste(Taxon, Module, Description, sep = "-")) %>% 
+    pull(mod_info)
+
+# Prepare the GMM abundance for correlation analysis
+gmm_cor_prep <- gmm_MDBMM_result@abundance %>% 
+    mutate(mod_info = gmm_names) %>% 
+    column_to_rownames("mod_info") %>% 
+    select(all_of(expr_samples)) %>% #logical order of replicates
+    t() %>%  # required for WGCNA
+    as_tibble(rownames = "Sample") %>% # otherwise weird printing behaviour occured
+    column_to_rownames("Sample")
+
+# In case I want to calculate correlation using a different method
+# write_rds(gmm_cor_prep, "data/intermediate/GMM_cor_prep_data.rds")
+
+gmm_cor_prep %>% as_tibble(rownames = "rownames") # tibble for better preview
+
+```
+
+## Exploration before correlation analysis
+
+### Detecting outlier samples
+
+```{r}
+sampleTree = hclust(dist(gmm_cor_prep), method = "average");
+old_par <- par(cex = 0.6, mar = c(0,4,2,0))
+plot(sampleTree, 
+     main = "Sample clustering to detect outliers", 
+     sub="", 
+     xlab="", 
+     cex.lab = 1.5,
+     cex.axis = 1.5, 
+     cex.main = 2)
+par(old_par)
+```
+
+## Co-expression heatmap
+
+```{r, fig.width=30, fig.height=30}
+# I've told chatGPT4 to make a plot with ComplexHeatmap and to add colors for the groups,
+#  it did pretty well, just a bit of support needed for splitting rows and columns
+
+# Calculate correlation matrix
+cor_matrix = cor(gmm_cor_prep, method = "pearson") #%>% {(.^4)*sign(.)} # to see more contrast for highest correlations
+
+# Organism group data (assuming 'organism_groups' is a vector of organism groups 
+#   corresponding to columns in 'gmm_data_matrix')
+organism_groups = gmm_cor_prep %>% 
+    names() %>% 
+    str_sub(end = 7)
+
+# Create a color mapping for organism groups
+c25 <- c("#0073C2", "#EFC000", "#868686", "#CD534C", "#008B00", 
+        "#6A3D9A", "#FF7F00", "#000000", "#7EC0EE", "#90EE90", 
+        "#FDBF6F", "#B03060", "#FF83FA", "#00CED1", "#8B4500", 
+        "#A52A2A", "#FB9A99", "#CAB2D6", "#EEE685", "#FF1493", 
+        "#0000FF", "#36648B", "#00FF00", "#8B8B00", "#CDCD00")
+unique_orgs <- organism_groups %>% unique() %>% sort()
+group_colors <- c25[1:length(unique_orgs)] %>% 
+    set_names(unique_orgs)
+
+
+# Prepare the organism group annotation for both rows and columns
+ha_column = HeatmapAnnotation(df = data.frame(Organism = organism_groups),
+                              col = list(Organism = group_colors),
+                              which = "col")  # Column annotation
+
+ha_row = HeatmapAnnotation(df = data.frame(Organism = organism_groups),
+                           col = list(Organism = group_colors),
+                           which = "row")  # Row annotation
+
+# Draw the heatmap with organism group annotations and split both rows and columns
+Heatmap(cor_matrix, 
+        name = "correlation", 
+        col = circlize::colorRamp2(seq(-1, 1, length.out = 200), corrplot::COL2("RdBu", 200)) ,
+        top_annotation = ha_column,
+        left_annotation = ha_row,
+        cluster_rows = TRUE, 
+        cluster_columns = TRUE,
+        show_row_names = F, 
+        show_column_names = F,
+        row_split = organism_groups,
+        column_split = organism_groups)  # Split both dimensions
+
+```
+
+## Co-expression analysis
+
+I will perform a WGCNA since I'm familiar with this analysis and I think the 
+scale free topology might also be relevant here.
+
+### Determine soft thresholding power
+
+```{r}
+# Choose a set of soft-thresholding powers. 
+powers = c(c(1:10), seq(from = 12, to=25, by=2))
+
+# Call the network topology analysis function. Be aware that the function 
+#   is depending on the network type
+sft <- WGCNA::pickSoftThreshold(gmm_cor_prep, 
+                                powerVector = powers, 
+                                verbose = 0, 
+                                networkType = "signed hybrid")
+
+# Plot the results:
+cex1 = 0.9;
+
+# Soft thresholding power plot ------------------------------------------  
+## Scale-free topology fit index as a function of the soft-thresholding power
+plot(sft$fitIndices[,1], 
+     -sign(sft$fitIndices[,3])*sft$fitIndices[,2],
+     xlab = "Soft Threshold (power)", 
+     ylab = "Scale Free Topology Model Fit,signed hybrid R^2", 
+     type = "n",
+     main = paste("Scale independence")) 
+
+text(sft$fitIndices[,1], 
+     -sign(sft$fitIndices[,3]) * sft$fitIndices[,2],
+     labels = powers, 
+     cex = cex1, 
+     col = "red");
+
+abline(h=0.90,col="red")  # this line corresponds to using an R^2 cut-off of h
+
+# Plot for connectivity -------------------------------------------
+## Mean connectivity as a function of the soft-thresholding power
+plot(sft$fitIndices[,1], 
+     sft$fitIndices[,5],
+     xlab = "Soft Threshold (power)",
+     ylab = "Mean Connectivity", 
+     type = "n",
+     main = paste("Mean connectivity")) 
+
+text(sft$fitIndices[,1], 
+     sft$fitIndices[,5], 
+     labels = powers, 
+     cex = cex1,
+     col = "red")
+```
+
+A soft threshold power of 9 seems to represent the plateau. However, in network
+visualization there were not sufficient edges with this type of scaling of 
+correlations, so I lowered it to 6 for the visual inspection in the network.
+
+### Calculate topological overlap
+
+```{r}
+softPower <- 6
+
+adjacency = WGCNA::adjacency(gmm_cor_prep, power = softPower, type = "signed hybrid");
+TOM = WGCNA::TOMsimilarity(adjacency, TOMType = "signed 2", verbose = 0);
+
+dissTOM = 1-TOM
+```
+
+### Obtain modules
+
+```{r}
+# Call the hierarchical clustering function.
+geneTree = hclust(as.dist(dissTOM), method = "average");
+
+minModuleSize = 5
+# Module identification using dynamic tree cut:
+dynamicMods = dynamicTreeCut::cutreeDynamic(dendro = geneTree, distM = dissTOM,
+                                            deepSplit = 1, pamRespectsDendro = FALSE, cutHeight = 0.95,
+                                            minClusterSize = minModuleSize, verbose = 0);
+table(dynamicMods) %>% print()
+
+# Convert numeric lables into colors
+dynamicColors = WGCNA::labels2colors(dynamicMods)
+table(dynamicColors) %>% print()
+
+WGCNA::plotDendroAndColors(geneTree, dynamicColors,
+                           "Dynamic Tree Cut",
+                           dendroLabels = FALSE, hang = 0.03,
+                           addGuide = TRUE, guideHang = 0.05, 
+                           main = paste("Gene Clustering"))
+```
+
+## Evaluate clustering result
+
+```{r}
+# Table with clustering results
+dynamicColors %>% 
+    as_tibble_col("ModuleColor") %>% 
+    mutate(GMM = gmm_names, .before = 1) %>% 
+    arrange(ModuleColor)
+```
+
+## Session info 
+
+```{r}
+sessionInfo()
+```
+

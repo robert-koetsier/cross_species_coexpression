@@ -1,0 +1,308 @@
+---
+title: "THOR heatmap figure"
+author: "Robert Koetsier"
+format: html
+date: "2024-07-12"
+date-modified: last-modified
+abstract: |
+    I will include a heatmap figure in the paper but currently the labels 
+    are too long. To not make a mess of the old script I'm creating this new
+    one to create a figure that is adapted to be published. In addition, I will
+    combine the heatmap with the expression plot panel the is related. 
+---
+
+```{r package-installation}
+#| include: false
+# Install packages if not installed yet
+
+# For setting working directory
+if (!requireNamespace("here", quietly = TRUE)) install.packages("here") 
+if (!requireNamespace("whereami", quietly = TRUE)) install.packages("whereami") 
+if (!requireNamespace("quarto", quietly = TRUE)) install.packages("quarto") 
+# Other packages
+if (!requireNamespace("tidyverse", quietly = TRUE)) install.packages("tidyverse")
+# if (!requireNamespace("readxl", quietly = TRUE)) install.packages("readxl")
+```
+
+## Load libraries
+
+```{r libraries, message=FALSE}
+#| message: false
+#| warning: false
+library(tidyverse) # Libraries to load files and do data wrangling
+library(COBAIN)
+```
+
+## Set working directory
+
+```{r}
+# Assuming this script can be found nested in a project directory 
+if (interactive()) { # In Rstudio
+    whereami::whereami() %>% here::i_am()
+    wd <- here::here()
+} else { # When knitting
+    wd <- quarto::quarto_inspect()$dir
+}
+
+# Set working directory
+knitr::opts_knit$set(root.dir = normalizePath(wd))
+```
+
+## Load data
+
+### Load cross-species BGC correlation info 
+
+```{r}
+load("data/intermediate/all_correlations_between_genomes.Rdata")
+
+# The following variables have been loaded
+bc_allPk_cors <- bc_allPk_cors 
+bc_fj_cors <- bc_fj_cors 
+fj_allPk_cors <- fj_allPk_cors
+
+# Preview, tibble for prettier printing
+bc_allPk_cors %>% as_tibble(rownames = "rownames")
+```
+
+### Load BGC metadata
+
+Just copying old code here.
+
+```{r}
+named_bgcs_list <- read_rds("data/intermediate/BGCs_refined_boundaries_with_annotations.rds")
+
+# tibble for prettier preview
+named_bgcs_list[[1]] %>% tabulateRegions() %>% as_tibble()
+
+# list to store BGC gene names
+bgc_gene_names <- list("Bc" = list(),
+                       "Fj" = list(),
+                       "allPk" = list())
+
+# Add organism prefixes to gene names
+for (strain in names(named_bgcs_list)) {
+    
+    strain_bgcs <- named_bgcs_list[[strain]]
+    
+    for (bgc in names(strain_bgcs)) {
+        new_names <- paste0(strain, "_", names(strain_bgcs[[bgc]]))
+        
+        names(named_bgcs_list[[strain]][[bgc]]) <- new_names
+        
+        bgc_gene_names[[strain]][[bgc]] <- new_names
+    }
+}
+
+# check if prefixing names worked 
+named_bgcs_list[["allPk"]][[1]] %>% names()
+
+# check the bgc gene names object
+bgc_genes_vct <- unlist(bgc_gene_names)
+bgc_gene_names[1] %>% str()
+```
+
+## Visualization functions
+
+Note that I don't use the second, I will rewrite it since manual adjustment is
+a bit easier.
+
+```{r, fig.width=16, fig.height=14}
+# stackoverflow code to change size of ggplot colorbar
+make_fullsize <- function() structure("", class = "fullsizebar")
+
+ggplot_add.fullsizebar <- function(obj, g, name = "fullsizebar") {
+    h <- ggplotGrob(g)$heights
+    panel <- which(grid::unitType(h) == "null")
+    panel_height <- unit(1, "npc") - sum(h[-panel])
+    
+    
+    g +
+        guides(fill = guide_colorbar(barheight = panel_height * 2.07, # added factor to compensate for combining plots later
+                                     title.position = "right",
+                                     frame.colour = "black",
+                                     ticks.colour = "black")) +
+        theme(legend.title = element_text(angle = -90, hjust = 0.5))
+}
+
+
+# plotCors_a_vs_b <- function(a_vs_b_cors, a_bgcs, b_bgcs) {
+#     bgc_cors <- collapseCors(cors = a_vs_b_cors, group1 = a_bgcs, group2 = b_bgcs) 
+#     
+#     row_anno <- bgc_cors@rowRanges %>% getAnnotations()
+#     col_anno <- bgc_cors@colRanges %>% getAnnotations()
+#     
+#     cor_mat <- bgc_cors@cors
+#     row.names(cor_mat) <- row_anno
+#     colnames(cor_mat) <- col_anno
+#     
+#     cor_to_dist <- function(x) as.dist(1 - cor(x))
+#     
+#     # Perform hierarchical clustering, complete since that is the default for the 
+#     #   heatmap of individual organisms
+#     hc_x <- hclust(cor_to_dist(cor_mat), method = "complete")
+#     hc_y <- hclust(cor_to_dist(t(cor_mat)), method = "complete")
+#     
+#     cor_mat_reorder <- cor_mat[hc_y$order, hc_x$order]
+#     
+#     cor_heatmap <- cor_mat_reorder %>% 
+#         as_tibble(rownames = "genes2") %>% 
+#         pivot_longer(-1, names_to = "genes1", values_to = "Correlation") %>% 
+#         mutate(genes1 = fct_inorder(genes1), 
+#                genes2 = fct_inorder(genes2)) %>% 
+#         ggplot(aes(genes1, genes2)) +
+#         geom_tile(color = "grey", fill = "white", linewidth = 0.6) +
+#         geom_tile(aes(fill = Correlation, height = abs(Correlation)^0.5, width = abs(Correlation)^0.5)) +
+#         scale_fill_gradientn(colours = corrplot::COL2("RdBu", 200), limit = c(-1,1), space = "Lab",
+#                              name="Pearson Correlation",  breaks = seq(-1, 1, 0.2)) +
+#         scale_y_discrete(limits = rev) +
+#         scale_x_discrete(position = "top") +
+#         coord_fixed(expand = F) +
+#         theme_minimal() +
+#         theme(axis.text = element_text(size = 11, color = "black"),
+#               axis.text.x.top = element_text(angle = 60, hjust=0),
+#               plot.background = element_rect(fill = "white", color = "white")) +
+#         labs(x = '', y = '') + 
+#         make_fullsize()
+#     
+#     return(cor_heatmap)
+# }
+```
+
+## Visualize heatmap
+
+```{r, fig.width=16, fig.height=14}
+# Don't feel like re-writing the code inside the function to here just
+#   changing variable names
+a_vs_b_cors = bc_allPk_cors
+a_bgcs = named_bgcs_list[["Bc"]]
+b_bgcs = named_bgcs_list[["allPk"]]
+
+bgc_cors <- collapseCors(cors = a_vs_b_cors, group1 = a_bgcs, group2 = b_bgcs) 
+
+# NOTE: here we make some changes to the titles of the BGCs
+row_anno <- bgc_cors@rowRanges %>% 
+    getAnnotations() %>% 
+    str_remove_all("^Bc_") %>% 
+    str_split(" - ", n = 2) %>% 
+    list_transpose() %>% 
+    set_names(nm = c("bgc", "descr")) %>% 
+    as_tibble() %>% 
+    separate_wider_delim(cols = descr, delim = " (", names=c("desc0", "detail"),
+                         too_few = "align_start") %>% 
+    mutate(detail = str_remove(detail, "\\)$")) %>% 
+    rowwise() %>% 
+    mutate(detail = replace_na(detail, desc0)) %>% 
+    mutate(detail = str_trunc(detail, width = 21)) %>% 
+    mutate(detail = paste0("(", detail, ")")) %>% 
+    mutate(new_name = paste(bgc, detail)) %>% 
+    pull(new_name)
+
+col_anno <- bgc_cors@colRanges %>% 
+    getAnnotations() %>% 
+    str_remove_all("^allPk_") %>% 
+    str_split(" - ") %>% 
+    list_transpose() %>% 
+    set_names(nm = c("bgc", "descr")) %>% 
+    as_tibble() %>% 
+    separate_wider_delim(cols = descr, delim = " (", names=c("desc0", "detail"),
+                         too_few = "align_start") %>% 
+    mutate(detail = str_remove(detail, "\\)$")) %>% 
+    rowwise() %>% 
+    mutate(detail = replace_na(detail, desc0)) %>% 
+    mutate(detail = str_trunc(detail, width = 24)) %>% 
+    mutate(detail = paste0("(", detail, ")")) %>% 
+    mutate(new_name = paste(bgc, detail)) %>% 
+    pull(new_name)
+
+cor_mat <- bgc_cors@cors
+row.names(cor_mat) <- row_anno
+colnames(cor_mat) <- col_anno
+
+cor_to_dist <- function(x) as.dist(1 - cor(x))
+
+# Perform hierarchical clustering, complete since that is the default for the 
+#   heatmap of individual organisms
+hc_x <- hclust(cor_to_dist(cor_mat), method = "complete")
+hc_y <- hclust(cor_to_dist(t(cor_mat)), method = "complete")
+
+cor_mat_reorder <- cor_mat[hc_y$order, hc_x$order]
+
+cor_heatmap <- cor_mat_reorder %>% 
+    as_tibble(rownames = "genes2") %>% 
+    pivot_longer(-1, names_to = "genes1", values_to = "Correlation") %>% 
+    mutate(genes1 = fct_inorder(genes1), 
+           genes2 = fct_inorder(genes2)) %>% 
+    ggplot(aes(genes1, genes2)) +
+    geom_tile(color = "grey", fill = "white", linewidth = 0.6) +
+    geom_tile(aes(fill = Correlation, height = abs(Correlation)^0.5, width = abs(Correlation)^0.5)) +
+    scale_fill_gradientn(colours = corrplot::COL2("RdBu", 200), limit = c(-1,1), space = "Lab",
+                         name="Pearson Correlation") +
+    scale_y_discrete(limits = rev) +
+    scale_x_discrete(position = "top") +
+    coord_fixed(expand = F) +
+    theme_minimal() +
+    theme(axis.text = element_text(size = 11, color = "black"),
+          axis.text.x.top = element_text(angle = 60, hjust=0),
+          plot.background = element_rect(fill = "white", color = "white")) +
+    # make_fullsize() +
+    guides(fill = guide_colorbar(title.size = 4,
+                                 frame.colour = NA,
+                                 title.position = "top", 
+                                 ticks.colour = "white", direction = "horizontal")) +
+    labs(y = "<b>*Bacillus cereus*</b>", x = "<b>*Pseudomonas koreensis*</b>") +
+    theme(axis.title.x = ggtext::element_markdown(color = "#fc7d0b", size = 12),
+          axis.title.y = ggtext::element_markdown(color = "#1170aa", size = 12),
+          legend.position = c(-.1, 1.1)
+          )
+```
+
+```{r, fig.width=11, fig.height=9}
+cor_heatmap 
+    
+# ggsave("figures/cors_between_organisms/paper_bc_vs_pk.png", device = "png", width = 11, height = 9)
+```
+
+## Visualize expression 
+
+```{r, fig.width=8, fig.height=6}
+expr_plot <- read_rds("data/intermediate/ggplot_obj_pk_bc_genes_expr.rds")
+
+expr_plot
+```
+
+### Isolate the legend
+
+```{r, fig.width=12, fig.height=0.5}
+expr_legend <- ggpubr::get_legend(expr_plot)
+
+ggpubr::as_ggplot(expr_legend)
+```
+
+
+## Combine heatmap and expression
+
+```{r, fig.width=9, fig.height=12.5}
+ggpubr::ggarrange(cor_heatmap, 
+                  expr_plot + 
+                      labs(y = "Module\nEigengene") +
+                      theme(legend.position = "none",
+                                    axis.text.x = element_text(size = 11),
+                                    axis.title = element_text(size = 12)), # match with other plot
+                  ncol = 1, 
+                  heights = c(9.5, 5.3), 
+                  labels = "AUTO")
+
+# ggsave("figures/zzz_merged_plots/heatmap_and_expr_profiles.png",
+#        device = "png", width = 9, height = 12.5)
+# ggsave("figures/zzz_merged_plots/heatmap_and_expr_profiles.svg",
+#        device = "svg", width = 9, height = 12.5)
+# ggsave(filename = "figures/zzz_merged_plots/expr_profiles_legend.svg",
+#        plot = ggpubr::as_ggplot(expr_legend),
+#        device = "svg", width = 9, height = 0.5)
+```
+
+## Session Info
+
+```{r}
+sessionInfo()
+```

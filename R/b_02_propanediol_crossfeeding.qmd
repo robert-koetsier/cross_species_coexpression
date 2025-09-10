@@ -1,0 +1,258 @@
+---
+title: "Propanediol crossfeeding"
+author: "Robert Koetsier"
+format: html
+date: "2024-04-04"
+date-modified: last-modified
+abstract: |
+    Shetty et al., 2022, "Dynamic ...", list propanediol as one of the key 
+    cross-fed metabolites in their MDb-MM syncom community. Here I want to 
+    visualize a heatmap of production and consumption pathway correlations.
+---
+
+```{r package-installation}
+#| include: false
+# Install packages if not installed yet
+
+# For setting working directory
+if (!requireNamespace("here", quietly = TRUE)) install.packages("here") 
+if (!requireNamespace("whereami", quietly = TRUE)) install.packages("whereami") 
+if (!requireNamespace("quarto", quietly = TRUE)) install.packages("quarto") 
+# Other packages
+if (!requireNamespace("tidyverse", quietly = TRUE)) install.packages("tidyverse")
+# if (!requireNamespace("readxl", quietly = TRUE)) install.packages("readxl")
+```
+
+## Load libraries
+
+```{r libraries, message=FALSE}
+#| message: false
+#| warning: false
+library(tidyverse) # Libraries to load files and do data wrangling
+```
+
+## Set working directory
+
+```{r}
+# Assuming this script can be found nested in a project directory 
+if (interactive()) { # In Rstudio
+    whereami::whereami() %>% here::i_am()
+    wd <- here::here()
+} else { # When knitting
+    wd <- quarto::quarto_inspect()$dir
+}
+
+# Set working directory
+knitr::opts_knit$set(root.dir = normalizePath(wd))
+```
+
+## Load data
+
+```{r}
+# Read correlation prepped GMM expression data
+gmm_expr <- read_tsv("data/intermediate/GMMs expression cor prepped taxon normalized.tsv") 
+gmm_info <- read_tsv("data/intermediate/GMMs info descriptions.tsv") %>% select(-Taxon)
+
+gmm_expr <- left_join(gmm_expr, gmm_info, by = join_by(gmm_summary == mod_info))
+
+gmm_expr %>% as_tibble() # for better printing
+```
+
+
+## Data pre-processing
+
+### Isolate pathways and prepare data for plotting heatmap
+
+```{r}
+pd_prod <- gmm_expr %>% 
+    filter(Module %in% c("MF0106", "MF0107"))
+
+pd_cons <- gmm_expr %>% 
+    filter(Module == "MF0108")
+
+pd_prod
+```
+
+```{r}
+pd_prod_cor_prep <- pd_prod %>% 
+    mutate(Taxon = str_replace(Taxon, "Lachnospiraceae bacterium", "Flavonifractor plautii")) %>% 
+    mutate(Taxon = paste(str_trunc(Taxon, width = 2, ellipsis = "."), # Abbreviate genus
+                         str_remove(Taxon, ".* "))) %>% # add species again
+    # * for italics text
+    mutate(rownm = paste0("*", Taxon, "*", if_else(str_detect(gmm_summary, "lactaldehyde"),
+                                         "  - LA", 
+                                         " - HA"))) %>% 
+    select(rownm, starts_with("F")) %>% 
+    column_to_rownames("rownm") %>% 
+    t()
+
+pd_prod_cor_prep %>% as_tibble(rownames = "rownames")
+
+
+pd_cons_cor_prep <- pd_cons %>% 
+    mutate(Taxon = str_replace_all(Taxon, "_", " ")) %>% 
+    mutate(Taxon = paste(str_trunc(Taxon, width = 2, ellipsis = "."), # Abbreviate genus
+                         str_remove(Taxon, ".* "))) %>% # add species again
+    mutate(Taxon = paste0("*", Taxon, "*")) %>% 
+    select(Taxon, starts_with("F")) %>% 
+    column_to_rownames("Taxon") %>% 
+    t()
+
+pd_cons_cor_prep %>% as_tibble(rownames = "rownames")
+```
+
+### Prepare data from plotting
+
+```{r}
+gmm_plot_prep <- gmm_expr %>% 
+    select(Module, Taxon, Description, gmm_summary, starts_with("F")) %>% 
+    pivot_longer(cols = -c(1,2,3,4),
+                 names_to = "sample", 
+                 values_to = "gmm_expr") %>% 
+    mutate(hour = str_sub(sample, start = 4) %>% str_remove_all("A5") %>% fct_inorder()) %>% 
+    mutate(sample = fct_inorder(sample)) %>% 
+    mutate(reactor = str_sub(sample, end = 2))
+
+gmm_plot_prep
+
+# write_rds(gmm_plot_prep, "data/intermediate/GMM expression data prep for visualization.rds")
+```
+
+## Create correlation heatmap
+
+```{r, fig.height=5, fig.width=9}
+cor_result <- cor(pd_prod_cor_prep, pd_cons_cor_prep)
+
+order_cols <- hclust(as.dist(1-cor(pd_prod_cor_prep))) %>% pluck("order") %>% rev()
+
+# Horizontal
+cor_plot <- ggcorrplot::ggcorrplot(cor_result[order_cols,], 
+                       lab = T,
+                       colors = c("#B2182B", "#F7F7F7", "#2166AC"),
+                       lab_col = "#333333", 
+                       lab_size = 3) +
+    labs(x = "1,2 propanediol production",
+         y = "propionate production IV (1,2-PD)") +
+    ggpubr::theme_pubclean() +
+    guides(fill = guide_colorbar(title.hjust = 0.5,
+                                 frame.colour = "grey",
+                                 ticks.colour = "grey")) +
+    scale_fill_gradientn(colours = corrplot::COL2("RdBu", 200), limit = c(-1,1), space = "Lab",
+                         name="Pearson\nCorrelation") +
+    theme(axis.text.x = ggtext::element_markdown(angle = 45, vjust = 1, hjust = 1, size = 9),
+          axis.text.y = ggtext::element_markdown(size = 9),
+          legend.position = "right",
+          panel.border = element_blank(),
+          rect = element_blank())
+
+# Save the plot for later combining with the other cross-feeding plot
+# write_rds(cor_plot, "data/intermediate/ggplot_obj_propendiol_crossfeeding_heatmap.rds")
+
+cor_plot
+
+# ggsave("figures/PD cross feeding correlation plot horizontal.png", device = "png",
+#        height = 5, width = 9)
+```
+
+## Visualize expression
+
+```{r}
+plot_expression_all_species <- function(data, 
+                                        filter_var = NULL,
+                                        filter_vals = NULL, 
+                                        title = "", 
+                                        x_var = sample, 
+                                        y_var = norm_expr,
+                                        facet_rows_super = pathway,
+                                        facet_rows_sub = reactor, 
+                                        individual_line_var = LocusTag,
+                                        color_lines_var = KO
+                                        ) {
+    
+    # To select just a subset of the genes
+    if(!is.null(filter_vals)) {
+        data <- data %>% filter({{ filter_var }} %in% filter_vals)
+    }
+    
+    c25 <- c("#1C86EE", "#E31A1C", "#008B00", "#6A3D9A", "#FF7F00", "#000000", 
+       "#FFD700", "#7EC0EE", "#90EE90", "#FDBF6F", "#B3B3B3", "#B03060", 
+       "#FF83FA", "#00CED1", "#8B4500", "#A52A2A", "#FB9A99", "#CAB2D6", 
+       "#EEE685", "#FF1493", "#0000FF", "#36648B", "#00FF00", "#8B8B00", 
+       "#CDCD00")
+    
+    plot <- data %>% 
+        ggplot(aes(x = {{ x_var }},
+                   y = {{ y_var }}, 
+                   group = {{ individual_line_var }}, 
+                   color = {{ color_lines_var }})) +
+        geom_line(alpha = 1) +
+        labs(x = "Samples", y = "Expression", title = title) +
+        theme_classic() +
+        theme(axis.text.x = element_text(angle = 45, hjust = 1)) +
+        # ggh4x::facet_nested({{ facet_row_super }} + {{ facet_rows_sub }} ~ Taxon,
+        # ggh4x::facet_nested({{ facet_rows_sub }} ~ Taxon,
+        # ggh4x::facet_nested(pathway + reactor ~ Taxon,
+        # ggh4x::facet_nested("Bioreactor" + reactor ~ "Taxon" + Taxon,
+        ggh4x::facet_nested(rows = vars(Taxon),
+                            scales = "free",
+                            independent = TRUE,
+                            axes = "y") +
+        theme(axis.text = element_text(size = 10),
+              strip.background =element_rect(color="#dedede", fill="#dedede", linetype="solid"),
+              strip.text.x=element_text(size=7),
+              panel.border = element_rect(fill = NA, colour = "#dedede")) +
+        scale_color_manual(values = rep(c25, 
+                                        length.out = length(unique(
+                                            pull(data, {{ color_lines_var }}))
+                                        ))
+        )
+    
+    # When to remove the legend or show the gene names
+    if(TRUE) {
+        # if(is.null(filter_genes) || !setequal(filter_genes, bigmap_hk_genes)) {
+        # plot <- plot + theme(legend.position = "none") 
+    }
+    
+    return(plot)
+}
+```
+
+```{r}
+plot_sel_module <- function(sel_module) {
+    plot_expression_all_species(gmm_plot_prep, 
+                                filter_var = Module, 
+                                filter_vals = sel_module, 
+                                title = gmm_info %>% 
+                                    filter(Module == sel_module) %>% 
+                                    select(Module, Description) %>% 
+                                    pull(Description) %>% unique(), 
+                                x_var = hour, 
+                                y_var = gmm_expr,
+                                facet_rows_super = Module,
+                                individual_line_var = reactor,
+                                color_lines_var = reactor)
+}
+```
+
+
+```{r, fig.width=6, fig.height=6}
+plot_sel_module("MF0108")
+
+# ggsave("figures/gmm_expr_profiles/propionate production IV (1,2-PD).png", device = "png",
+#        height = 6, width = 6)
+```
+
+```{r, fig.width=10, fig.height=18}
+# propanediol production
+cowplot::plot_grid(plot_sel_module("MF0106") + theme(legend.position = "none"), 
+                   plot_sel_module("MF0107"), rel_widths = c(1,1.1))
+
+# ggsave("figures/gmm_expr_profiles/propanediol production.png", device = "png",
+#        height = 18, width = 10)
+```
+
+## Session Info
+
+```{r}
+sessionInfo()
+```

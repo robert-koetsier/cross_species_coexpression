@@ -1,0 +1,514 @@
+---
+title: "Reproducing GMM data prep"
+author: "Robert Koetsier"
+format: html
+date: "2023-08-03"
+date-modified: last-modified
+abstract: |
+  I found gut metabolic modules (GMMs) promising for understanding the metabolism
+  of gut microbes, and potentially their competition and cross-feeding interactions.
+  Previous research by Sudarshan Shetty used an analysis of the GMMs in their syncom
+  community ([link](https://github.com/mibwurrepo/Shetty_et_al_MDbMM16/blob/50b11ead43ec1e0583478337e6ce04cf9082df51/rna_seq/01_rnaseq_data_processing.Rmd#L484)). 
+  I found their approach useful but think that it might be beneficial 
+  to use my own RNA-seq data preparation steps. Here I recreate the steps of the
+  previous analysis, to be able to adjust it to my own workflow.
+---
+
+```{r}
+#| include: false
+# Install packages if not installed yet
+if (!requireNamespace("tidyverse", quietly = TRUE)) install.packages("tidyverse")
+if (!requireNamespace("quarto", quietly = TRUE)) install.packages("quarto") # Required for finding the quarto project root
+if (!requireNamespace("remotes", quietly = TRUE)) install.packages("remotes")
+if (!requireNamespace("BiocManager", quietly = TRUE)) install.packages("BiocManager")
+if (!requireNamespace("microbiome", quietly = TRUE)) BiocManager::install("microbiome") # Required for syncomR
+if (!requireNamespace("phyloseq", quietly = TRUE)) BiocManager::install("phyloseq") # Required for syncomR
+if (!requireNamespace("edgeR", quietly = TRUE)) BiocManager::install("edgeR") # Required for syncomR
+if (!requireNamespace("syncomR", quietly = TRUE)) remotes::install_github("microsud/syncomR") # Dataset package
+# The below package makes the link between the genes, represented by their KO term,
+#   to the GMMs. It determines how many genes are found match to a GMM, and 
+#   whether the complete pathway is covered. It provides a score for this
+#   The package needs to be downloaded from github and than installed throught a
+#   command like the below terminal command.
+if (!requireNamespace("omixerRpm", quietly = TRUE)) system("R CMD INSTALL packages/omixerRpm_0.3.3.tar.gz")
+```
+
+## Load libraries
+
+```{r libraries, message=FALSE}
+#| message: false
+#| warning: false
+library(tidyverse) # Libraries to load files and do data wrangling
+library(omixerRpm)
+```
+
+## Set working directory
+
+```{r}
+# Set working directory to the project root
+
+# Assume we're either in the project directory, or one level below
+if (basename(getwd()) == "Interspecies correlation") setwd("04. Clustering/")
+wd <- quarto::quarto_inspect()$dir
+setwd(wd)
+addwd <- function(path) file.path(wd, path)
+```
+
+## Original workflow - SynComGMM  
+
+To have a reference I'm using the original code here. I will later generate my 
+own version for the same steps.
+
+### Prep file for input to gmm species-function anlaysis  
+
+```{r, eval=FALSE}
+SynComRNAKEGG <- syncomR::SynComRNAKEGG
+
+SynComRNAKEGG$BacterialStrain <- SynComRNAKEGG$LocusTag
+
+head(SynComRNAKEGG)
+
+# Since KO can have multiple pathways assinged the SynComRNAKEGG has multiple entries for each locus tags. we will filter it to contain unique Locus tags
+SynComRNAKEGG.uniq <- SynComRNAKEGG %>% distinct(LocusTag, .keep_all = TRUE)
+
+head(SynComRNAKEGG.uniq)
+
+# unique(SynComRNAKEGG.uniq$BacterialStrain)
+# write.csv(complete_table.brite, "complete_table_brite_species.csv")
+```
+
+### Save file
+
+```{r eval=FALSE}
+
+colnames(SynComRNAKEGG.uniq)
+
+complete_table_brite_sum <- SynComRNAKEGG.uniq %>%
+  group_by(KO, BacterialStrain) %>%
+  summarize(sum(F5T24), sum(F5T48), sum(F5T176), sum(F5T240), sum(F5T264), sum(F6T24), sum(F6T48), sum(F6T176), sum(F6T240), sum(F6T264), sum(F8T24), sum(F8T48), sum(F8T176), sum(F8T240), sum(F8T264), sum(F5T28), sum(F5T32), sum(F5T52), sum(F5T56), sum(F5T74A5), sum(F5T152), sum(F5T248), sum(F6T28), sum(F6T32), sum(F6T52), sum(F6T56), sum(F6T74A5), sum(F6T152), sum(F6T248), sum(F8T28), sum(F8T32), sum(F8T52), sum(F8T56), sum(F8T74A5), sum(F8T152), sum(F8T248))
+
+head(complete_table_brite_sum)
+complete_table_brite_sum <- as.data.frame(complete_table_brite_sum)
+### GOTO 03_gmm_species_function.rmd
+```
+
+### Count normalization  
+
+```{r eval=FALSE}
+# require(edgeR)
+
+table_brite <- complete_table_brite_sum[, c(3:38)]
+rownames(complete_table_brite_sum) <- paste0("kogene_", "", seq(1:nrow(complete_table_brite_sum)))
+rownames(table_brite) <- paste0("kogene_", "", seq(1:nrow(table_brite)))
+
+head(table_brite)
+head(table_brite)
+
+cpm_table_brite_count <- as.data.frame(edgeR::cpm(table_brite, log = FALSE))
+# head(cpm_table_brite_count)
+
+cpm_table_brite_count$BacterialStrain <- complete_table_brite_sum$BacterialStrain
+
+cpm_table_brite_count$KO <- complete_table_brite_sum$KO
+
+head(cpm_table_brite_count)
+
+# colSums(SynComRNAKEGG.uniq %>% select(all_of(ref_samples)))
+# colSums(table_brite)
+```
+
+```{r eval=FALSE}
+colnames(cpm_table_brite_count) <- c(
+  "F5T24",
+  "F5T48",
+  "F5T176",
+  "F5T240",
+  "F5T264",
+  "F6T24",
+  "F6T48",
+  "F6T176",
+  "F6T240",
+  "F6T264",
+  "F8T24",
+  "F8T48",
+  "F8T176",
+  "F8T240",
+  "F8T264",
+  "F5T28",
+  "F5T32",
+  "F5T52",
+  "F5T56",
+  "F5T74A5",
+  "F5T152",
+  "F5T248",
+  "F6T28",
+  "F6T32",
+  "F6T52",
+  "F6T56",
+  "F6T74A5",
+  "F6T152",
+  "F6T248",
+  "F8T28",
+  "F8T32",
+  "F8T52",
+  "F8T56",
+  "F8T74A5",
+  "F8T152",
+  "F8T248",
+  "BacterialStrain",
+  "KO"
+) ### CHANGE ADD ALL SAMPLES NAMES
+
+brite_gmm <-
+  as.data.frame(cpm_table_brite_count[, c(
+    "KO",
+    "BacterialStrain", "F5T24", "F5T48", "F5T176", "F5T240", "F5T264", "F6T24", "F6T48", "F6T176", "F6T240", "F6T264", "F8T24", "F8T48", "F8T176", "F8T240", "F8T264", "F5T28", "F5T32", "F5T52", "F5T56", "F5T74A5", "F5T152", "F5T248", "F6T28", "F6T32", "F6T52", "F5T56", "F6T74A5", "F6T152", "F6T248", "F8T28", "F8T32", "F8T52", "F5T56", "F8T74A5", "F8T152",
+    "F8T248"
+  )])
+
+# head(brite_gmm)
+colnames(brite_gmm) <-
+  c("KO", "Species", "F5T24", "F5T48", "F5T176", "F5T240", "F5T264", "F6T24", "F6T48", "F6T176", "F6T240", "F6T264", "F8T24", "F8T48", "F8T176", "F8T240", "F8T264", "F5T28", "F5T32", "F5T52", "F5T56", "F5T74A5", "F5T152", "F5T248", "F6T28", "F6T32", "F6T56", "F6T52", "F6T74A5", "F6T152", "F6T248", "F8T28", "F8T32", "F8T52", "F8T56", "F8T74A5", "F8T152", "F8T248")
+
+head(brite_gmm)
+```
+
+```{r eval=FALSE}
+brite_gmm <- separate(brite_gmm, Species, c("Bacteria", "Locus"),
+  extra = "merge", fill = "right"
+)
+
+head(brite_gmm)
+brite_gmm <- separate(brite_gmm, Locus, c("Species", "Locus"),
+  extra = "merge", fill = "right"
+)
+head(brite_gmm)
+
+brite_gmm <- brite_gmm %>% unite(Species, Bacteria, Species)
+head(brite_gmm)
+brite_gmm <- brite_gmm[, -3]
+
+head(brite_gmm)
+# write.table(brite_gmm,
+#   file = "data_files/mdbMM_brite_gmm_server_filtered.tsv",
+#   quote = FALSE,
+#   sep = "\t", col.names = NA
+# )
+```
+
+## Reproduce the original workflow
+
+### Prepare dataframe
+
+```{r}
+SynComRNAKEGG <- syncomR::SynComRNAKEGG %>% as_tibble()
+
+SynComRNAKEGG %>% head()
+
+# Order samples by the timeseries, 3 bioreactors per timepoint
+expr_samples <- c(
+    "F5T24","F6T24","F8T24",
+    "F5T28","F6T28","F8T28",
+    "F5T32","F6T32","F8T32",
+    "F5T48","F6T48","F8T48",
+    "F5T52","F6T52","F8T52",
+    "F5T56","F6T56","F8T56",
+    "F5T74A5","F6T74A5","F8T74A5",
+    "F5T152","F6T152","F8T152",
+    "F5T176","F6T176","F8T176",
+    "F5T240","F6T240","F8T240",
+    "F5T248","F6T248","F8T248",
+    "F5T264","F6T264","F8T264"
+)
+
+# KO can have multiple pathways assigned. This further pathway info is irrelevant
+#   to us, so we will remove pathway info. We only require RNA-seq counts, KO id, 
+#   Locus tag and strain.
+# This step already deviates from the original, because there only the for KO term
+#   that maps to a gene is kept.
+kegg_genes_uniq <- SynComRNAKEGG %>% 
+    select(BacterialStrain, KO, LocusTag, all_of(expr_samples)) %>% 
+    distinct() # with pathway info removed multiple rows look the same
+
+kegg_genes_uniq
+```
+
+### Normalize with cpm
+
+This is a raw library size normalization applied per sample, not strain.
+
+```{r}
+# Normalize by libsize like in the original code
+final_df <- kegg_genes_uniq
+# To calculate the library sizes in the below step we need to remove genes that 
+#   occur more than once. Orginal workflow doesn't have
+#   this problem because each gene is kept only with one of its KO terms. 
+lib_sizes <- distinct(final_df[expr_samples]) %>% colSums()
+final_df[expr_samples] <- edgeR::cpm(final_df[expr_samples], 
+                                     lib.size = lib_sizes,
+                                     log = FALSE)
+
+final_df
+```
+
+### Compare to original output
+
+```{r}
+ref_samples <- c("F5T24", "F5T48", "F5T176", "F5T240", "F5T264", "F6T24", "F6T48", "F6T176", "F6T240", "F6T264", "F8T24", "F8T48", "F8T176", "F8T240", "F8T264", "F5T28", "F5T32", "F5T52", "F5T56", "F5T74A5", "F5T152", "F5T248", "F6T28", "F6T32", "F6T56", "F6T52", "F6T74A5", "F6T152", "F6T248", "F8T28", "F8T32", "F8T52", "F8T56", "F8T74A5", "F8T152", "F8T248")
+
+# Copy the orginal df structure
+ref_df <- kegg_genes_uniq %>% 
+    arrange(KO, LocusTag) %>% 
+    select(BacterialStrain, KO, LocusTag, all_of(ref_samples))
+    
+# Normalize by libsize like in the original code
+ref_df_cpm <- ref_df
+lib_sizes <- distinct(ref_df_cpm[ref_samples]) %>% colSums()
+ref_df_cpm[ref_samples] <- edgeR::cpm(ref_df_cpm[ref_samples],
+                                     lib.size = lib_sizes,
+                                      log = FALSE)
+
+ref_df_cpm
+
+# The below code reveasl which genes have multiple KO terms
+# ref_df %>% 
+#     group_by(LocusTag) %>% 
+#     summarise(n = n()) %>% 
+#     arrange(desc(n))
+```
+
+### Main takeaways from old workflow
+
+After rerunning the old workflow I noticed that:
+
+* An early filtering step makes sure that every gene occurs only once, so
+only the first of multiple KO terms is maintained. At this point I'm not sure 
+if this was intentional.
+* Normalization is done with raw library sizes, sample wise, not for strains 
+individually.
+
+## KO to GMM
+
+The earlier steps were the preparation of a table with KO terms and gene expression.
+The analyses that are featured in the MDb-MM paper use GMM abundance. The final 
+step to obtain this info is to combine the KO gene expressions based on the GMMs
+that they are associated with. The authors used the omixer-rpm workflow for this.
+I will try to replicate this below.
+
+### GMM - KO mapping
+
+To use the omixer-rpm workflow I need to use the right database file that provides
+the GMM-KO mapping. The github page of the MDb-MM study has several curated 
+database files, that should be used instead of the default omixer GMM database 
+files.
+
+#### Choosing GMM database files
+
+```{r}
+gmm_names_file <- read_tsv("data/raw/GMM/CuratedGMM_names.txt", col_names = FALSE)
+gmm_ids <- pull(gmm_names_file, 1)
+gmm_ids %>% head()
+
+old_mf_map <- readLines("data/raw/GMM/curatedGMMs.v1.07_beforeMar2020.txt") %>% 
+    str_subset("^MF|^MGB") %>% 
+    str_split_fixed("\t", n = 2) %>% 
+    as_tibble() %>% 
+    pull(1)
+new_mf_map <- readLines("data/raw/GMM/curatedGMMs.v1.07_new.txt") %>% 
+    str_subset("^MF|^MGB") %>% 
+    str_split_fixed("\t", n = 2) %>% 
+    as.data.frame() %>% 
+    pull(1)
+
+
+setdiff(old_mf_map, new_mf_map)
+setdiff(new_mf_map, old_mf_map) #> the new GMM db has 1 mf term extra and many extra KOs added (manual check)
+
+setdiff(old_mf_map, gmm_ids)
+setdiff(new_mf_map, gmm_ids)
+
+setdiff(gmm_ids, old_mf_map)
+setdiff(gmm_ids, new_mf_map)
+
+syncom_gmms <- syncomR::SyncomGMM %>% 
+    pull(ModuleID) %>% 
+    unique()
+
+setdiff(syncom_gmms, old_mf_map)
+setdiff(syncom_gmms, new_mf_map)
+```
+
+Based on the above checks, the MDb-MM study used the 'new' curated GMMs file, 
+but the curatedGMM_names file does not match extactly. I will fix any mismatches 
+to start using the files.
+
+#### Save improved DB files
+
+```{r, eval=FALSE}
+#| eval: false
+
+# Checking the below raw file reveals that there are some MF descriptions in which
+#   <space> has been replaced with \t, which is generally used as a seperator in
+#   this file. I will leave it as is and see if the omixer can work nevertheless.
+# readLines("data/raw/GMM/curatedGMMs.v1.07_new.txt")
+
+# The .names accompanying file does not match (does not have all GMMS compared 
+#   to the KO mapping file), so I will generate a new one quickly
+
+# Initialize empty data frame
+df <- data.frame(KO=character(), MF=character(), MF_description=character(), stringsAsFactors=FALSE)
+
+# Read the input file line by line
+con <- file("data/raw/GMM/curatedGMMs.v1.07_new.txt", "r")
+current_MF <- ""
+current_description <- ""
+while (TRUE) {
+  line <- readLines(con, n = 1)
+  if (length(line) == 0) { # EOF
+    break
+  }
+
+  # Strip leading and trailing white space
+  line <- trimws(line)
+  
+  if (nchar(line) == 0) {
+    next
+  }
+
+  # Determine if this line is a MF line, KO line, or separator
+  if (substr(line, 1, 2) == "MF" || substr(line, 1, 3) == "MGB") {
+      # Split MF line into MF and description at the first tab only
+      mf_line <- unlist(str_split(line, "\t", n = 2))
+      current_MF <- mf_line[1]
+      current_description <- ifelse(length(mf_line) > 1, 
+                                    mf_line[2] %>% str_replace_all("\t", " "), 
+                                    "")
+  } else if (line == "///") {
+    # Reset current MF and description
+    current_MF <- ""
+    current_description <- ""
+  } else {
+    # Split KO line into KOs and add each to data frame
+    kos <- unlist(strsplit(line, "[\t,]"))
+    for (ko in kos) {
+      df <- rbind(df, data.frame(KO=ko, MF=current_MF, MF_description=current_description, stringsAsFactors=FALSE))
+    }
+  }
+}
+close(con)
+
+# View the dataframe
+df %>% as_tibble()
+
+names_file_df <- select(df, -KO) %>% 
+    distinct() %>% 
+    arrange(MF)
+
+names_file_df
+```
+
+
+```{r, eval=FALSE}
+#| eval: false
+
+# Save the database files, which will be needed for omixer, with the required
+#   and matching names.
+write_tsv(names_file_df, 
+          file = "data/output/GMMs.v1.07_MDb-MM_curated.names",
+          col_names = FALSE)
+file.copy(from = "data/raw/GMM/curatedGMMs.v1.07_new.txt", 
+          to = "data/output/GMMs.v1.07_MDb-MM_curated.txt")
+
+# For omixerRpm to find these files we need to add them to a directory that is 
+#   found where this package is installed
+omixerRpm::listDB()
+omixer_db_path <- system.file("extdata", package = "omixerRpm")
+omixer_db_path
+
+file.copy(from = "data/output/GMMs.v1.07_MDb-MM_curated.names",
+          to = file.path(omixer_db_path, "GMMs.v1.07_MDb-MM_curated.names"))
+file.copy(from = "data/output/GMMs.v1.07_MDb-MM_curated.txt",
+          to = file.path(omixer_db_path, "GMMs.v1.07_MDb-MM_curated.txt"))
+omixerRpm::listDB()
+```
+
+### Run omixer
+
+```{r}
+# Orginal code from MDb-MM study
+# ############
+# # dat <- read.table("03_gmm_anlaysis/data/brite_gmm_server.tsv", header=T, sep="\t")
+# 
+# library(omixerRpm)
+# dat <- brite_gmm %>% rownames_to_column("kogene")
+# # meta <- read.table("gmm/metadata.tsv", header=T, sep="\t")
+# 
+# db <- loadDB("GMMs.v1.07")
+# dat.sub <- dat[-1]
+# 
+# dat.sub <- dat.sub[, c("Species", "KO", "F5T24", "F5T48", "F5T176", "F5T240", "F5T264", "F6T24", "F6T48", "F6T176", "F6T240", "F6T264", "F8T24", "F8T48", "F8T176", "F8T240", "F8T264", "F5T28", "F5T32", "F5T52", "F5T56", "F5T74A5", "F5T152", "F5T248", "F6T28", "F6T32", "F6T56", "F6T52", "F6T74A5", "F6T152", "F6T248", "F8T28", "F8T32", "F8T52", "F8T56", "F8T74A5", "F8T152", "F8T248")]
+# 
+# mods <- rpm(dat.sub, minimum.coverage = 0.5, annotation = 2, module.db = db)
+# # saveRDS(mods, "mdbmm_gmm_out_apr2020.rds")
+# ###########
+
+
+# Reformat, when we use the rpm function with annotation = 2 it expects taxon 
+#   info in the first column and KO info in the second column.
+ko_expr_dat <- final_df %>% select(BacterialStrain, KO, all_of(expr_samples))
+ko_expr_dat
+
+gmm_db <- omixerRpm::loadDB("GMMs.v1.07_MDb-MM_curated")
+# Note that java development kit needs to be installed to run the following
+# I used:
+# [1] "java version \"20.0.2\" 2023-07-18"                                        
+# [2] "Java(TM) SE Runtime Environment (build 20.0.2+9-78)"                       
+# [3] "Java HotSpot(TM) 64-Bit Server VM (build 20.0.2+9-78, mixed mode, sharing)"
+gmm_MDBMM_result <- omixerRpm::rpm(ko_expr_dat, 
+                       minimum.coverage = 0.5, 
+                       annotation = 2, 
+                       module.db = gmm_db)
+
+```
+
+Let's compare the results of the MDb-MM studies GMMs and the ones that I created.
+With the exception that I did not filter out KO terms of genes that had multiple,
+the result should be the same.
+
+```{r}
+#| column: screen-inset-shaded
+#| layout-ncol: 3
+
+# MDb-MM GMM output
+original_gmm_output <- readRDS("data/raw/mdbmm_gmm_out_apr2020.rds")
+original_gmm_output@coverage %>% as_tibble()
+original_gmm_output@abundance %>% as_tibble()
+original_gmm_output@annotation %>% as_tibble()
+
+# My GMM output
+gmm_MDBMM_result@coverage %>% as_tibble()
+gmm_MDBMM_result@abundance %>% as_tibble()
+gmm_MDBMM_result@annotation %>% as_tibble()
+
+# Check where the difference is found
+# (
+#   original_gmm_output@abundance %>% select(all_of(expr_samples)) -
+#     gmm_MDBMM_result@abundance %>%  select(all_of(expr_samples))
+# ) %>% 
+#   mutate(across(everything(), ~ ifelse(.x>1, 100, 0)))
+```
+
+The results from me reproducing the previous output are almost the same. I find
+a different abundance in some samples. These are the same samples that have 
+different values after cpm normalization, so I can assume that the omixer step 
+worked in the same way as for the MDb-MM research.
+
+This means I could apply the same workflow after normalizing data differently.
+I will do this is a different script.
+
+## Session Info
+
+```{r}
+sessionInfo()
+```
+

@@ -1,0 +1,276 @@
+---
+title: "Expression data preparation for THOR correlation studies"
+author: "Robert Koetsier"
+format: html
+date: "2024-01-18"
+date-modified: last-modified
+abstract: |
+    Before I can start analyzing the correlation of BGCs, I will need to change expression
+    data into my preferred format, filter and normalize. The aim of this script is to 
+    prepare the data in this way.
+---
+
+```{r package-installation}
+#| include: false
+# Install packages if not installed yet
+
+# For setting working directory
+if (!requireNamespace("here", quietly = TRUE)) install.packages("here") 
+if (!requireNamespace("whereami", quietly = TRUE)) install.packages("whereami") 
+if (!requireNamespace("quarto", quietly = TRUE)) install.packages("quarto") 
+# Other packages
+if (!requireNamespace("tidyverse", quietly = TRUE)) install.packages("tidyverse")
+# if (!requireNamespace("readxl", quietly = TRUE)) install.packages("readxl")
+```
+
+## Load libraries
+
+```{r libraries, message=FALSE}
+#| message: false
+#| warning: false
+library(tidyverse) # Libraries to load files and do data wrangling
+```
+
+## Set working directory
+
+```{r}
+# Assuming this script can be found nested in a project directory 
+if (interactive()) { # In Rstudio
+    whereami::whereami() %>% here::i_am()
+    wd <- here::here()
+} else { # When knitting
+    wd <- quarto::quarto_inspect()$dir
+}
+
+# Set working directory
+knitr::opts_knit$set(root.dir = normalizePath(wd))
+```
+
+## Load data
+
+### Expression data
+
+```{r}
+df_wt_raw <- read_tsv("data/unprocessed/expression data THOR/htseq_all.tsv")
+
+df_mutant_raw <- read_tsv("data/unprocessed/expression data THOR/htseq_delkec.tsv")
+
+df_highrep_raw <- read_tsv("data/unprocessed/expression data THOR/hirep_all_htseq.tsv")
+```
+
+### Metadata species sample presence
+
+```{r}
+species_presence <- read_tsv("data/intermediate/metadata_species_sample_occurence.tsv")
+
+species_presence
+```
+
+## Expression data pre-processing
+
+### Expression data reformatting
+
+```{r}
+# I've done this already in the data exploration script, just copying here, will
+#   save the prepared versions of the data as well
+
+# Combine expression dataframes
+expr_list <- list(
+    "wt" = df_wt_raw, # wildtype experiment
+    "mu" = df_mutant_raw, # mutant experiment
+    "hi" = df_highrep_raw %>% # highrep experiment
+        # for compatibility with other experiments
+        mutate(across(c(sample, condition), ~ str_replace_all(.x, "kec", "delkecK")))
+)
+
+# Check whether the same genes are in all experiments
+# expr_list %>% 
+#     lapply(function(x) x$gene %>% unique() %>% length)
+#> Confirmed, same number
+
+# Currently count data is in the htseq format, convert to conventional 
+#   counts table with samples as columns and rows as genes
+expr_list <- expr_list %>% 
+    bind_rows(.id = "experiment") %>% 
+    mutate(sample = paste0(experiment, "_", sample)) %>% 
+    # Drop redundant columns
+    select(-c(experiment, condition, organism)) %>% 
+    # change into desired table format
+    pivot_wider(names_from = "sample", values_from = htseq_count) 
+
+# Show result, tibble prints prettier
+expr_list %>% as_tibble(rownames = "gene") 
+```
+
+### Separating expression data based on organism
+
+```{r}
+# Split the combined dataframe into multiple containing genes of a single organism
+split_df <- expr_list %>% 
+    mutate(organism = str_sub(gene, end = 2)) %>% 
+    column_to_rownames("gene") %>% 
+    split(.$organism) 
+
+organism_samples <- species_presence %>% 
+    rowwise() %>% 
+    mutate(across(-c(sample, experiment), ~ if_else(.x, sample, NA))) %>% 
+    mutate(allPk = ifelse(sum(!is.na(c(Pk, delkecPk, loPk))) > 0, 
+                          na.omit(c(Pk, delkecPk, loPk)), 
+                          NA))
+
+organism_samples
+```
+
+```{r}
+org_expr_list <- list(
+    Bc = select(split_df$Bc, all_of(na.omit(organism_samples$Bc))),
+    Fj = select(split_df$Fj, all_of(na.omit(organism_samples$Fj))),
+    Pk = select(split_df$Pk, all_of(na.omit(organism_samples$Pk))),
+    delkecPk = select(split_df$Pk, all_of(na.omit(organism_samples$delkecPk))),
+    loPk = select(split_df$Pk, all_of(na.omit(organism_samples$loPk))),
+    allPk = select(split_df$Pk, all_of(na.omit(organism_samples$allPk)))
+)
+
+# Tibble for nicer preview
+org_expr_list[["Bc"]] %>% as_tibble(rownames = "gene") 
+```
+
+```{r, eval=FALSE}
+#| eval: false
+write_rds(org_expr_list, "data/intermediate/unfiltered_unnormalized_data.rds")
+```
+
+### Applying filtering and vst normalization
+
+```{r}
+# the following function of COBAIN does not work for me because the replicates in
+#   my data are uneven. Here I define an adjusted version as a work-around for now.
+# docs wont match anymore
+
+#' Normalize across samples with TMM
+#'
+#' Wrapper for edgeR implementation
+#'
+#' @param counts A matrix or data.frame with genes in rows
+#' @param replicates An integer: the number of replicates in each group
+#'
+#' @return A matrix with the same dimensions as `counts`
+#'
+#' @importFrom edgeR DGEList calcNormFactors cpm
+#' @export
+logTMM <- function(counts, group = NULL) {
+    # group <- factor(rep(letters[1 : (ncol(counts)/replicates)],
+    #                   each = replicates))
+    
+    if (inherits(counts, "DGEList")) {
+        dge <- counts
+    } else {
+        dge <- edgeR::DGEList(counts = counts, group = group)
+    }
+    
+    dge <- edgeR::calcNormFactors(dge, method = "TMM")
+    tmm <- edgeR::cpm(dge)
+    
+    # Transform, the hyperbolic arcsin presented here stabilizes the variance without needing pseudocount,
+    #   see http://doi.org/10.1186/s13059-021-02568-9
+    log(tmm + sqrt(tmm^2 + 1))
+}
+```
+
+#### Filtering 
+
+```{r}
+# Choose filtering thresholds
+thresh_frac <- 0.5
+thresh_min_counts <- 10
+
+# Expression data group info, just need to remove replicate number from sample names
+group_info_list <- org_expr_list %>% 
+    map(~ (names(.x))) %>% 
+    map(~ str_remove_all(.x, "\\d+$")) %>% 
+    map(~ as.factor(.x))
+
+# Apply filtering and normalization to expression data
+filt_expr_list <- org_expr_list %>% 
+    map(~ COBAIN::filterLowExpression(.x,
+                                      cutoff = thresh_min_counts,
+                                      fraction = thresh_frac))
+
+# Tibble for nicer preview
+filt_expr_list[["Bc"]] %>% as_tibble(rownames = "gene") 
+```
+
+#### Filtering visualization
+
+```{r}
+my_reshape <- function(df_list, col_name) {
+    df_list %>% 
+        map(nrow) %>% 
+        list() %>% 
+        as.data.frame() %>% 
+        t() %>% 
+        as_tibble(rownames = "Organism") %>% 
+        dplyr::rename(!!col_name := 2) 
+}
+
+# Check how many genes were removed
+my_reshape(filt_expr_list, "Filtered") %>% 
+    full_join(my_reshape(org_expr_list, "Raw"), 
+              by = join_by("Organism")) %>% 
+    mutate(perc_passed_filter = 100 * Filtered / Raw) %>% 
+    mutate(Organism = fct_inorder(Organism)) %>% 
+    ggplot(aes(x=Organism, y=perc_passed_filter, 
+               label = perc_passed_filter %>% round(1))) +
+    geom_bar(stat="identity", fill = "steelblue") +
+    geom_text(vjust = -.2) +
+    geom_text(aes(label = paste0("n = ", Filtered)), vjust = 1, size = 3) +
+    theme_classic() +
+    theme(axis.text.x = element_text(angle = 45, hjust = 1)) +
+    labs(title = "Percentage of Genes above Expression Cutoff",
+         x = "Strain",
+         y = "Genes above cutoff (%)")
+```
+
+Which samples were most problematic for the removal of genes?
+
+```{r, fig.height=10, fig.width=7}
+org_expr_list %>% 
+    map(~ .x > 10) %>% # convert counts into T/F
+    map(~ 100 * colSums(.x) / nrow(.x)) %>% 
+    bind_rows(.id = "Organism") %>% 
+    mutate(Organism = fct_inorder(Organism)) %>% 
+    pivot_longer(!Organism, names_to = "Sample", values_to = "Perc.") %>% 
+    mutate(Experiment = str_sub(Sample, end = 2)) %>% 
+    ggplot(aes(y = `Perc.`, x = Sample, fill = Experiment)) +
+    geom_bar(stat = "identity", color = "black") +
+    facet_wrap(vars(Organism), ncol = 1) +
+    labs(title = "Perc. of genes over 10 counts for each sample") +
+    ggpubr::theme_pubr() +
+    theme(axis.text.x = element_text(angle = 45, hjust = 1, size = 6)) 
+```
+
+#### Normalization
+
+```{r}
+# Apply COBAIN normalization, which is based on TMM. This is the adjusted version
+#   of the function.
+norm_expr_list <- map2(.x = filt_expr_list, 
+                       .y = group_info_list, 
+                       ~ logTMM(counts = .x, group = .y))
+
+# Show result, tibble for nicer printing
+norm_expr_list[[1]] %>% as_tibble(rownames = "gene")
+```
+
+### Save normalized expression data
+
+```{r, eval=FALSE}
+#| eval: false
+write_rds(norm_expr_list, "data/intermediate/THOR_expression_per_strain_filtered_TMMnormalized_ARCSINHtranformed.rds")
+```
+
+## Session Info
+
+```{r}
+sessionInfo()
+```

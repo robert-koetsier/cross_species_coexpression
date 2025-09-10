@@ -1,0 +1,448 @@
+---
+title: "Generate expression profiles for supplements"
+author: "Robert Koetsier"
+format: html
+date: "2025-03-13"
+date-modified: last-modified
+abstract: |
+    To properly explain the relationships observed between BGCs, I think that it
+    is helpful to show some expression profiles. These can be added to the 
+    supplements of the paper. 
+---
+
+```{r package-installation}
+#| include: false
+# Install packages if not installed yet
+
+# For setting working directory
+if (!requireNamespace("here", quietly = TRUE)) install.packages("here") 
+if (!requireNamespace("whereami", quietly = TRUE)) install.packages("whereami")
+if (!requireNamespace("quarto", quietly = TRUE)) install.packages("quarto") 
+# Other packages
+if (!requireNamespace("tidyverse", quietly = TRUE)) install.packages("tidyverse")
+if (!requireNamespace("ggpubr", quietly = TRUE)) install.packages("ggpubr")
+if (!requireNamespace("ggtext", quietly = TRUE)) install.packages("ggtext")
+if (!requireNamespace("COBAIN", quietly=TRUE)) {
+    devtools::install_github("zreitz/COBAIN", 
+                             build_vignettes = F, # TRUE, # would be preferable but vignette seems broken?
+                             auth_token = "ghp_...")
+}
+# To view the vignette
+# vignette("COBAIN", package = "COBAIN")
+```
+
+## Load libraries
+
+```{r libraries, message=FALSE}
+#| message: false
+#| warning: false
+library(tidyverse) # Libraries to load files and do data wrangling
+library(readxl)
+library(COBAIN)
+```
+
+## Set working directory
+
+```{r}
+# Assuming this script can be found nested in a project directory 
+if (interactive()) { # In Rstudio
+    whereami::whereami() %>% here::i_am()
+    wd <- here::here()
+} else { # When knitting
+    wd <- quarto::quarto_inspect()$dir
+}
+
+# Set working directory
+knitr::opts_knit$set(root.dir = normalizePath(wd))
+```
+
+## Load data - part 1
+
+### Load THOR expression info
+
+```{r}
+expr_list <- read_rds("data/intermediate/THOR_expression_per_strain_filtered_TMMnormalized_ARCSINHtranformed.rds")
+expr_list[c("loPk", "Pk", "delkecPk")] <- NULL # In a previous script I decided only to use the combined version
+
+row.names(expr_list[["Bc"]]) <- row.names(expr_list[["Bc"]]) %>% str_sub(start = 4)
+row.names(expr_list[["Fj"]]) <- row.names(expr_list[["Fj"]]) %>% str_sub(start = 4)
+row.names(expr_list[["allPk"]]) <- row.names(expr_list[["allPk"]]) %>% str_sub(start = 4)
+    
+# Show preview, tibble prints nicer
+expr_list[[1]] %>% as_tibble(rownames = "gene")
+```
+
+
+### Load BGC info
+
+```{r}
+named_bgcs_list <- read_rds("data/intermediate/BGCs_refined_boundaries_with_annotations.rds")
+```
+
+### BGC eigengene data
+
+```{r}
+bgc_mes_list <- read_rds("data/intermediate/BGC_eigengene_list.rds")
+```
+
+### Load shared samples info
+
+To see what is correlated in between two organisms we can only use shared samples.
+in a previous script I extracted this info automatically, here I just paste it for 
+easier reuse. 
+
+```{r}
+bc_fj_samples <- c("hi_BFK1", "hi_BFK2", "hi_BFK3", "hi_BFK4", "hi_BFK5", "hi_BFK6", 
+                   "hi_BFK7", "hi_BFK9", "hi_BFK10", "hi_BFK11", "hi_BFK12", "hi_BFK13", 
+                   "hi_BFK14", "hi_BFK15", "hi_BFK16", "hi_BFK17", "hi_BFK18", "hi_BFK19", 
+                   "hi_BFK20", "hi_BFK21", "hi_BFK22", "hi_BFK23", "hi_BFK24", "hi_BFK25", 
+                   "hi_BFK26", "hi_BFK27", "hi_BFK28", "hi_BFK29", "hi_BFK30", "hi_BFK31", 
+                   "hi_BFK32", "hi_BFK33", "hi_BFK34", "hi_BFK35", "hi_BFK36", "hi_BFK38", 
+                   "hi_BFK39", "hi_BFK40", "hi_BFdelkecK1", "hi_BFdelkecK2", "hi_BFdelkecK3", 
+                   "hi_BFdelkecK4", "hi_BFdelkecK5", "hi_BFdelkecK6", "hi_BFdelkecK7", 
+                   "hi_BFdelkecK8", "hi_BFdelkecK9", "hi_BFdelkecK10", "hi_BFdelkecK11", 
+                   "hi_BFdelkecK12", "hi_BFdelkecK13", "hi_BFdelkecK14", "hi_BFdelkecK15", 
+                   "hi_BFdelkecK16", "hi_BFdelkecK17", "hi_BFdelkecK18", "hi_BFdelkecK19", 
+                   "hi_BFdelkecK20", "hi_BFdelkecK21", "hi_BFdelkecK24", "hi_BFdelkecK25", 
+                   "hi_BFdelkecK30", "hi_BFdelkecK31", "hi_BFdelkecK32", "hi_BFdelkecK33", 
+                   "hi_BFdelkecK34", "hi_BFdelkecK35", "hi_BFdelkecK36", "hi_BFdelkecK37", 
+                   "hi_BFdelkecK38", "hi_BFdelkecK39", "hi_BFdelkecK40", "mu_BFK1", 
+                   "mu_BFK2", "mu_BFK3", "mu_BFK4", "mu_BFdelkecK1", "mu_BFdelkecK2", 
+                   "mu_BFdelkecK3", "mu_BFdelkecK4", "wt_BF1", "wt_BF2", "wt_BF3", 
+                   "wt_BF4", "wt_BFK1", "wt_BFK2", "wt_BFK3", "wt_BFK4")
+bc_allpk_samples <- c("hi_BFK1", "hi_BFK2", "hi_BFK3", "hi_BFK4", "hi_BFK5", "hi_BFK6", 
+                      "hi_BFK7", "hi_BFK9", "hi_BFK10", "hi_BFK11", "hi_BFK12", "hi_BFK13", 
+                      "hi_BFK14", "hi_BFK15", "hi_BFK16", "hi_BFK17", "hi_BFK18", "hi_BFK19", 
+                      "hi_BFK20", "hi_BFK21", "hi_BFK22", "hi_BFK23", "hi_BFK24", "hi_BFK25", 
+                      "hi_BFK26", "hi_BFK27", "hi_BFK28", "hi_BFK29", "hi_BFK30", "hi_BFK31", 
+                      "hi_BFK32", "hi_BFK33", "hi_BFK34", "hi_BFK35", "hi_BFK36", "hi_BFK38", 
+                      "hi_BFK39", "hi_BFK40", "hi_BFdelkecK1", "hi_BFdelkecK2", "hi_BFdelkecK3", 
+                      "hi_BFdelkecK4", "hi_BFdelkecK5", "hi_BFdelkecK6", "hi_BFdelkecK7", 
+                      "hi_BFdelkecK8", "hi_BFdelkecK9", "hi_BFdelkecK10", "hi_BFdelkecK11", 
+                      "hi_BFdelkecK12", "hi_BFdelkecK13", "hi_BFdelkecK14", "hi_BFdelkecK15", 
+                      "hi_BFdelkecK16", "hi_BFdelkecK17", "hi_BFdelkecK18", "hi_BFdelkecK19", 
+                      "hi_BFdelkecK20", "hi_BFdelkecK21", "hi_BFdelkecK24", "hi_BFdelkecK25", 
+                      "hi_BFdelkecK30", "hi_BFdelkecK31", "hi_BFdelkecK32", "hi_BFdelkecK33", 
+                      "hi_BFdelkecK34", "hi_BFdelkecK35", "hi_BFdelkecK36", "hi_BFdelkecK37", 
+                      "hi_BFdelkecK38", "hi_BFdelkecK39", "hi_BFdelkecK40", "mu_BFK1", 
+                      "mu_BFK2", "mu_BFK3", "mu_BFK4", "mu_BFdelkecK1", "mu_BFdelkecK2", 
+                      "mu_BFdelkecK3", "mu_BFdelkecK4", "mu_BK1", "mu_BK2", "mu_BK3", 
+                      "mu_BK4", "mu_BdelkecK1", "mu_BdelkecK2", "mu_BdelkecK3", "mu_BdelkecK4", 
+                      "wt_BFK1", "wt_BFK2", "wt_BFK3", "wt_BFK4", "wt_BK1", "wt_BK2", 
+                      "wt_BK3", "wt_BK4")
+fj_allpk_samples <- c("hi_BFK1", "hi_BFK2", "hi_BFK3", "hi_BFK4", "hi_BFK5", "hi_BFK6", 
+                      "hi_BFK7", "hi_BFK9", "hi_BFK10", "hi_BFK11", "hi_BFK12", "hi_BFK13", 
+                      "hi_BFK14", "hi_BFK15", "hi_BFK16", "hi_BFK17", "hi_BFK18", "hi_BFK19", 
+                      "hi_BFK20", "hi_BFK21", "hi_BFK22", "hi_BFK23", "hi_BFK24", "hi_BFK25", 
+                      "hi_BFK26", "hi_BFK27", "hi_BFK28", "hi_BFK29", "hi_BFK30", "hi_BFK31", 
+                      "hi_BFK32", "hi_BFK33", "hi_BFK34", "hi_BFK35", "hi_BFK36", "hi_BFK38", 
+                      "hi_BFK39", "hi_BFK40", "hi_BFdelkecK1", "hi_BFdelkecK2", "hi_BFdelkecK3", 
+                      "hi_BFdelkecK4", "hi_BFdelkecK5", "hi_BFdelkecK6", "hi_BFdelkecK7", 
+                      "hi_BFdelkecK8", "hi_BFdelkecK9", "hi_BFdelkecK10", "hi_BFdelkecK11", 
+                      "hi_BFdelkecK12", "hi_BFdelkecK13", "hi_BFdelkecK14", "hi_BFdelkecK15", 
+                      "hi_BFdelkecK16", "hi_BFdelkecK17", "hi_BFdelkecK18", "hi_BFdelkecK19", 
+                      "hi_BFdelkecK20", "hi_BFdelkecK21", "hi_BFdelkecK24", "hi_BFdelkecK25", 
+                      "hi_BFdelkecK30", "hi_BFdelkecK31", "hi_BFdelkecK32", "hi_BFdelkecK33", 
+                      "hi_BFdelkecK34", "hi_BFdelkecK35", "hi_BFdelkecK36", "hi_BFdelkecK37", 
+                      "hi_BFdelkecK38", "hi_BFdelkecK39", "hi_BFdelkecK40", "mu_BFK1", 
+                      "mu_BFK2", "mu_BFK3", "mu_BFK4", "mu_BFdelkecK1", "mu_BFdelkecK2", 
+                      "mu_BFdelkecK3", "mu_BFdelkecK4", "mu_FK1", "mu_FK2", "mu_FK3", 
+                      "mu_FK4", "mu_FdelkecK1", "mu_FdelkecK2", "mu_FdelkecK3", "mu_FdelkecK4", 
+                      "mu_FloK1", "mu_FloK2", "mu_FloK3", "mu_FloK4", "wt_BFK1", "wt_BFK2", 
+                      "wt_BFK3", "wt_BFK4", "wt_FK1", "wt_FK2", "wt_FK3", "wt_FK4")
+
+# Define logical order for x-axis of plots with Pk and Bc
+# For the below the order is alright but they contain non-shared samples
+bc_levels <- c("wt_B", "wt_BF", "wt_BK", "mu_BK", "mu_BdelkecK", 
+               "wt_BFK", "mu_BFK", "hi_BFK", "mu_BFdelkecK", 
+               "hi_BFdelkecK")
+fj_levels <- c("wt_F", "wt_BF", "wt_FK", "mu_FK", "mu_FloK", "mu_FdelkecK", 
+               "wt_BFK", "mu_BFK", "hi_BFK",  "mu_BFdelkecK", "hi_BFdelkecK")
+allPk_levels <- c("wt_K", "mu_K", "mu_delkecK", "wt_BK", "mu_BK", "mu_BdelkecK", "wt_FK",
+                  "mu_FK", "mu_FloK", "mu_FdelkecK", "wt_BFK", "mu_BFK", "hi_BFK", 
+                  "mu_BFdelkecK", "hi_BFdelkecK")
+
+
+# Shared between both organisms
+bc_allpk_sample_types <- bc_allpk_samples %>% 
+    str_remove_all("\\d+$") %>% # remove numbers
+    unique()
+
+# Define the order for the samples shared for both organisms
+bc_allpk_levels <- c(bc_levels, allPk_levels) %>% 
+    unique() %>% 
+    {.[. %in% bc_allpk_sample_types]}
+
+# Order for the samples considering also non-shared samples
+levels_all <- c(
+    setdiff(bc_levels, union(fj_levels, allPk_levels)),
+    setdiff(fj_levels, union(bc_levels, allPk_levels)),
+    setdiff(allPk_levels, union(bc_levels, fj_levels)),
+    setdiff(union(bc_levels, fj_levels), allPk_levels),
+    setdiff(union(bc_levels, allPk_levels), fj_levels),
+    setdiff(union(fj_levels, allPk_levels), bc_levels),
+    Reduce(intersect, list(bc_levels, fj_levels, allPk_levels))) %>% 
+    unique()
+```
+
+## Visualize selected BGCs
+
+### Select data of interesting BGCs
+
+```{r}
+# To get the names of the BGCs
+# named_bgcs_list[["Bc"]][["BGC_1.1"]] %>% getAnnotations()
+# named_bgcs_list[["Bc"]][["BGC_1.4ab"]] %>% getAnnotations()
+# named_bgcs_list[["Bc"]][["BGC_1.31"]] %>% getAnnotations()
+# named_bgcs_list[["Bc"]][["BGC_1.32"]] %>% getAnnotations()
+# named_bgcs_list[["Fj"]][["BGC_1.24"]] %>% getAnnotations()
+# named_bgcs_list[["allPk"]][["BGC_1.28"]] %>% getAnnotations()
+# named_bgcs_list[["allPk"]][["BGC_1.22"]] %>% getAnnotations()
+# named_bgcs_list[["allPk"]][["BGC_1.19a"]] %>% getAnnotations()
+# named_bgcs_list[["allPk"]][["BGC_1.9"]] %>% getAnnotations()
+
+```
+
+
+```{r}
+# Get expression data for the selected BGCs, MEs have been previously calculated
+# To plot together it will be nice to have thing together in one dataframe.
+BGC_selection_MEs <- list(
+    "Bc BGC1.1 - Pulcherriminic acid" = bgc_mes_list[["Bc"]][["BGC_1.1"]] %>%
+        mutate(Organism = "*Bacillus cereus*"),
+    "Bc BGC1.27a - Bacillithiol, Locus 1" = bgc_mes_list[["Bc"]][["BGC_1.27a"]] %>%
+        mutate(Organism = "*Bacillus cereus*"),
+    "Bc BGC1.4ab - Bacillithiol, Locus 2" = bgc_mes_list[["Bc"]][["BGC_1.4ab"]] %>%
+        mutate(Organism = "*Bacillus cereus*"),
+    "Bc BGC1.31 - Petrobactin" = bgc_mes_list[["Bc"]][["BGC_1.31"]] %>%
+        mutate(Organism = "*Bacillus cereus*"),
+    "Bc BGC1.32 - Bacillibactin" = bgc_mes_list[["Bc"]][["BGC_1.32"]] %>%
+        mutate(Organism = "*Bacillus cereus*"),
+    "Fj BGC1.24 - NI-siderophore \n(Fulvivirgamide-like siderophore)" = bgc_mes_list[["Fj"]][["BGC_1.24"]] %>%
+        mutate(Organism = "*Flavobacterium johnsoniae*"),
+    "Pk BGC1.28 - Koreenceine" = bgc_mes_list[["allPk"]][["BGC_1.28"]] %>%
+        mutate(Organism = "*Pseudomonas koreensis*"),
+    "Pk BGC1.22 - Pyoverdine-like siderophore -\n peptide backbone locus" = bgc_mes_list[["allPk"]][["BGC_1.22"]] %>%
+        mutate(Organism = "*Pseudomonas koreensis*"),
+    "Pk BGC1.9 - Pyoverdine-like siderophore -\n chromophore NRPS locus" = bgc_mes_list[["allPk"]][["BGC_1.9"]] %>%
+        mutate(Organism = "*Pseudomonas koreensis*"),
+    "Pk BGC1.19a - NI-siderophore" = bgc_mes_list[["allPk"]][["BGC_1.19a"]] %>%
+        mutate(Organism = "*Pseudomonas koreensis*")) %>% 
+    map(~ rownames_to_column(.x, "Sample")) %>% 
+    bind_rows(.id = "BGC") %>% 
+    as_tibble() %>% 
+    mutate(BGC = fct_inorder(BGC)) %>% 
+    dplyr::rename("Module Eigengene" = "PC1") %>% 
+    mutate(SampleType = str_remove_all(Sample, "\\d+$")) %>% 
+    # To define the order in the plot
+    mutate(SampleType = factor(SampleType, levels = levels_all)) 
+
+BGC_selection_MEs
+```
+
+### Visualize
+
+```{r, fig.width=11.5, fig.height=11}
+# number of BGCs from each organism
+n_bgc_org <- BGC_selection_MEs %>% distinct(BGC, Organism) %>% pull(Organism) %>% table()
+facet_strip_bg <- ggh4x::elem_list_rect(fill = rep(c("#92c1de", "#8dc26b", "#fcca9d"), 
+                                                   times = n_bgc_org))
+
+
+expr_plot <- ggplot(BGC_selection_MEs,
+       aes(x = SampleType, y = `Module Eigengene`)) +
+    geom_boxplot() +
+    geom_jitter(size = 0.8, alpha = 0.5) +
+    ggh4x::facet_wrap2(~BGC, 
+                       dir = "v",
+                       scales = "free", 
+                       strip = ggh4x::strip_themed(background_x = facet_strip_bg)) +
+    labs(x = "Condition") +
+    ggpubr::theme_pubr(border = TRUE, 
+                       x.text.angle = 45) +
+    theme(axis.text.y = element_text(size = 9),
+          legend.text = ggtext::element_markdown(),
+          strip.text = element_text(size = 12))
+
+expr_plot
+
+# ggsave("figures/expression_profiles/final_bgcs_me_expression/KEC_vs_all_coexpressed.svg",
+#        width = 11.5,
+#        height = 11)
+```
+
+```{r, fig.width=3, fig.height=2}
+# get a plot that can be added on top of the figure
+
+library(grid)
+
+colors <- rep(c("#92c1de", "#8dc26b", "#fcca9d"), times = n_bgc_org)
+
+# Convert to dataframe
+df <- data.frame(
+  Organism = rep(names(n_bgc_org) %>% str_remove_all("\\*"), times = n_bgc_org),
+  Value = 1:length(colors)  # Dummy values just for plotting
+)
+
+
+# Italicize organism names
+italic_labels <- setNames(paste0("italic('", names(n_bgc_org), "')"), names(n_bgc_org)) %>% 
+    str_remove_all("\\*")
+
+# Create a dummy ggplot
+p <- ggplot(df, aes(x = Value, fill = Organism)) +
+  geom_histogram(bins = 5) +  # Dummy histogram to generate legend
+  scale_fill_manual(values = unique(colors), labels = parse(text = italic_labels)) +
+  theme_minimal() +
+  theme(legend.position = "right")  # Change to "right" or "top" if needed
+
+# Extract legend using cowplot
+legend_only <- ggpubr::get_legend(p)
+
+# Display the isolated legend
+grid.newpage()
+grid.draw(legend_only)
+
+# Save the legend as an image if needed
+# ggsave("figures/expression_profiles/final_bgcs_me_expression/legend_THOR.svg", plot = legend_only, width = 3, height = 2)
+```
+
+## Load data Part 2
+
+### Expression data
+
+```{r}
+expr_list <- read_rds("data/intermediate/THOR_expression_per_strain_filtered_TMMnormalized_ARCSINHtranformed.rds")
+expr_list[c("loPk", "Pk", "delkecPk")] <- NULL # In a previous script I decided only to use the combined version
+
+# I need to harmonize with the antiSMASH object names which do not have strain prefix
+# Option 1: remove expr_list prefixes
+# row.names(expr_list[["Bc"]]) <- str_sub(row.names(expr_list[["Bc"]]), start = 4)
+# row.names(expr_list[["Fj"]]) <- str_sub(row.names(expr_list[["Fj"]]), start = 4)
+# row.names(expr_list[["allPk"]]) <- str_sub(row.names(expr_list[["allPk"]]), start = 4)
+# Option 2: (later) add prefixes to gene names in antiSMASH objects
+#   convert Pk to allPk prefix
+row.names(expr_list[["allPk"]]) <- paste0("all", row.names(expr_list[["allPk"]]))
+
+
+# Preview, Prints better as tibble
+expr_list[[1]] %>% as_tibble(rownames = "rownames")
+
+bc_samples <- colnames(expr_list[["Bc"]])
+fj_samples <- colnames(expr_list[["Fj"]])
+allpk_samples <- colnames(expr_list[["allPk"]])
+```
+
+### Koreenceine co-expressed genes
+
+```{r}
+kec_genes_df <- read_xlsx("data/output/Manual highlights koreenceine coexpression.xlsx", 
+                       sheet = 1) %>% 
+    mutate(`Locus name` = paste(Org., `Locus name`, sep = "_"))
+
+kec_genes_df 
+
+# Drop some info that is not needed
+kec_genes <- select(kec_genes_df, `Locus name`, `Category`, Org., `Description trunc`) 
+
+kec_genes
+```
+
+### Load BGC info
+
+```{r}
+named_bgcs_list <- read_rds("data/intermediate/BGCs_refined_boundaries_with_annotations.rds")
+```
+
+### BGC eigengene data
+
+```{r}
+bgc_eigengenes <- read_rds("data/intermediate/BGC_eigengene_list.rds")
+```
+
+## Visualize selected genes
+
+### Expression of individual genes - Function
+
+```{r, fig.width=9, fig.height=32}
+#' Visualize module eigengenes, THOR experiment
+#' 
+#' @param gene_name String that is the name of your gene in `df_expr`
+#' @param add_points Logical indicating whether to add points for individual 
+#'   samples or not. Default is TRUE.
+plot_gene_expr <- function(gene_name, 
+                           add_points = TRUE, 
+                           expr_list_in = expr_list, 
+                           df_meta = kec_genes) {
+    
+    expr_merged_long <- expr_list_in %>%
+        map(~ .x[rownames(.x) %in% gene_name,,drop=F]) %>%
+        map(~ as_tibble(.x, rownames = "locus_tag")) %>%
+        map(~ pivot_longer(.x, cols =-locus_tag, names_to = "Sample", values_to = "expr")) %>%
+        bind_rows(.id = "Organism")
+
+    plot_data <- expr_merged_long %>%
+        mutate(SampleType = str_remove_all(Sample, "\\d+$")) %>%
+        mutate(SampleType = factor(SampleType, levels = levels_all)) %>%
+        left_join(df_meta, by = join_by("locus_tag" == "Locus name")) %>%
+        mutate(title_desc = paste(locus_tag, `Description trunc`, sep = " - ") %>%
+                   str_wrap(width = 40))
+
+
+
+    n_locus_org <- plot_data %>% distinct(locus_tag, Organism) %>% pull(Organism) %>% table()
+    org_missing <- setdiff(c("Bc", "Fj", "Pk"), names(n_locus_org))
+    count_missing <- set_names(rep(0, times = length(org_missing)), nm = org_missing)
+    n_locus_org <- c(n_locus_org, count_missing)
+    facet_strip_bg <- ggh4x::elem_list_rect(fill = rep(c("#92c1de", "#8dc26b", "#fcca9d"),
+                                                       times = n_locus_org))
+
+    plot <- ggplot(plot_data,
+                        aes(x = SampleType, y = expr)) +
+        geom_boxplot(width=0.4, color = "midnightblue", outlier.size = 0.6) +
+        ggh4x::facet_wrap2(~title_desc,
+                           dir = "v",
+                           scales = "free",
+                           ncol = 3,
+                           strip = ggh4x::strip_themed(background_x = facet_strip_bg)) +
+        labs(x = "Condition",
+             y = "Expression (logTMM)") +
+        ggpubr::theme_pubr(border = TRUE,
+                           x.text.angle = 45) +
+        theme(axis.text.y = element_text(size = 9),
+              axis.text.x = element_text(size = 9),
+              legend.text = ggtext::element_markdown(),
+              strip.text = element_text(size = 9))
+
+
+    # plot <- ggplot(plot_data, mapping = aes(x = SampleType, y = .data[[gene_name]],
+    #                                         group = SampleType)) +
+    #     ggpubr::theme_pubr() +
+    #     labs(title = paste(full_strain_name, gene_name, sep = " - "),
+    #          subtitle = plot_sub,
+    #          y = "Expression (logTMM)") +
+    #     theme(axis.text.x = element_text(angle = 45, hjust = 1))
+
+    if (add_points) {
+        plot <- plot + geom_point(size = 0.8,
+                                  color = "#66666633", 
+                                  position = position_jitter(w = 0.2, h = 0))
+    }
+
+    return(plot)
+}
+
+# for testing
+# gene_name <- kec_genes$`Locus name`[c(1,10)]
+plot_gene_expr(kec_genes$`Locus name`)
+
+# ggsave("figures/expression_profiles/genes/KEC_coexpressed_genes.svg",
+#        width = 9,
+#        height = 32)
+```
+
+## Session Info
+
+```{r}
+sessionInfo()
+```

@@ -1,0 +1,797 @@
+---
+title: "BGC co-expression within organisms"
+author: "Robert Koetsier"
+format: html
+date: "2024-02-09"
+date-modified: last-modified
+abstract: |
+    I have found in previous analyses that the samples of the different experiments
+    with the THOR community contain sufficient varation to detect correlations within
+    BGCs. Most likely, the correlations within organism should also be relevant. 
+    Based on guilt by association we can infer functions of unknown BGCs or other
+    genes. In this script I will investigate what we can learn from correlations 
+    between BGCs within organisms.
+---
+
+```{r package-installation}
+#| include: false
+# Install packages if not installed yet
+
+# For setting working directory
+if (!requireNamespace("here", quietly = TRUE)) install.packages("here") 
+if (!requireNamespace("whereami", quietly = TRUE)) install.packages("whereami") 
+if (!requireNamespace("quarto", quietly = TRUE)) install.packages("quarto") 
+# Other packages
+if (!requireNamespace("tidyverse", quietly = TRUE)) install.packages("tidyverse")
+# if (!requireNamespace("readxl", quietly = TRUE)) install.packages("readxl")
+if(!requireNamespace("dendextend", quietly = TRUE)) install.packages("dendextend")
+if(!requireNamespace("cowplot", quietly = TRUE)) install.packages("cowplot")
+if(!requireNamespace("ggdendro", quietly = TRUE)) install.packages("ggdendro")
+```
+
+## Load libraries
+
+```{r libraries, message=FALSE}
+#| message: false
+#| warning: false
+library(tidyverse) # Libraries to load files and do data wrangling
+library(dendextend)
+```
+
+```{r, message=FALSE}
+#| message: false
+if (!requireNamespace("devtools", quietly=TRUE)) install.packages("devtools")
+if (!requireNamespace("COBAIN", quietly=TRUE)) {
+    devtools::install_github("zreitz/COBAIN", 
+                             build_vignettes = F, # TRUE, # would be preferable but vignette seems broken?
+                             auth_token = "ghp_GEG...")
+}
+# To view the vignette
+# vignette("COBAIN", package = "COBAIN")
+
+library(COBAIN)
+```
+
+## Set working directory
+
+```{r}
+# Assuming this script can be found nested in a project directory 
+if (interactive()) { # In Rstudio
+    whereami::whereami() %>% here::i_am()
+    wd <- here::here()
+} else { # When knitting
+    wd <- quarto::quarto_inspect()$dir
+}
+
+# Set working directory
+knitr::opts_knit$set(root.dir = normalizePath(wd))
+```
+
+## Load data
+
+### Correlations
+
+```{r}
+# Load correlations
+cors_list <- read_rds("data/intermediate/all_correlations_within_genomes.rds")
+cors_list[c("loPk", "Pk", "delkecPk")] <- NULL # In a previous script I decided only to use the combined version
+```
+
+### BGCs
+
+```{r}
+# Load BGCs with refined boundaries
+bgcs_list <- read_rds("data/intermediate/BGCs_refined_boundaries.rds")
+
+# Make sure the names are consistent with the ones found in the correlation matrix
+names(bgcs_list) <- names(bgcs_list) %>% str_replace("Pk", "allPk")
+
+names(bgcs_list)
+```
+
+### BGC annotation
+
+```{r}
+# Load annotations for BGCs
+curated_bgc_info <- read_tsv("data/intermediate/bgc_annotations.tsv") %>% 
+    distinct() %>% 
+    # instead of Pk, I will use "allPk" troughout this document
+    mutate(Organism = str_replace(Organism, "Pk", "allPk")) %>% 
+    dplyr::rename(bgc_annotation = bgc)
+
+curated_bgc_info
+```
+
+### Expression data
+
+```{r}
+# For investigating correlations in more detail I need the expression data
+
+# load data
+expr_list <- read_rds("data/intermediate/THOR_expression_per_strain_filtered_TMMnormalized_ARCSINHtranformed.rds")
+expr_list[c("loPk", "Pk", "delkecPk")] <- NULL # In a previous script I decided only to use the combined version
+
+row.names(expr_list[["Bc"]]) <- row.names(expr_list[["Bc"]]) %>% str_sub(start = 4)
+row.names(expr_list[["Fj"]]) <- row.names(expr_list[["Fj"]]) %>% str_sub(start = 4)
+row.names(expr_list[["allPk"]]) <- row.names(expr_list[["allPk"]]) %>% str_sub(start = 4)
+    
+# Show preview, tibble prints nicer
+expr_list[[1]] %>% as_tibble(rownames = "gene")
+```
+
+## Data preparation
+
+### Match annotations to BGCs
+
+```{r}
+anno_receive <- bgcs_list %>% 
+    map(tabulateRegions) %>% 
+    bind_rows(.id = "Organism") %>% 
+    select(Organism, Region, `BGC.Type`) %>% 
+    mutate(bgc_index = Region %>% 
+               str_sub(start = 5) %>% 
+               str_remove("[:alpha:]+$")) 
+
+anno_give <- curated_bgc_info %>% 
+    mutate(bgc_index = str_remove(bgc_code, "aSRegion_"), 
+           .keep = "unused") 
+
+# Combine information
+bgc_anno_matched <- left_join(anno_receive, anno_give,
+                              by = join_by(Organism, bgc_index))
+
+# The flexirubin annotation may have been transferred to part of the region that
+#   should not have this annotation.
+#> Only Fj 1.11g should have this annotation
+bgc_anno_matched <- bgc_anno_matched %>% 
+    rowwise() %>% 
+    mutate(bgc_annotation = if_else(Organism == "Fj" && bgc_index == "1.11" && Region != "BGC_1.11g",
+                                    NA, 
+                                    bgc_annotation)) %>% 
+    # one annotation is too long
+    mutate(bgc_annotation = bgc_annotation %>%  
+               str_replace("Pyoverdine-like siderophore - peptide backbone locus", 
+                           "Pyoverdine-like siderophore -\n peptide backbone locus") %>% 
+               str_replace("Pyoverdine-like siderophore - chromophore NRPS locus", 
+                           "Pyoverdine-like siderophore -\n chromophore NRPS locus")) %>% 
+    ungroup() %>% 
+    mutate(bgc_annotation_prep = paste0(" (", bgc_annotation, ")") %>% 
+               str_replace(" \\(NA\\)", ""))
+
+bgc_annotation <- bgc_anno_matched %>% 
+    mutate(Region = str_sub(Region, start = 5)) %>% 
+    mutate(bgc_info = paste0(Organism, "_", Region, " - ", `BGC.Type`, bgc_annotation_prep)) %>% 
+    mutate(Organism = fct_inorder(Organism)) %>% 
+    select(Organism, bgc_info) %>% 
+    split(.$Organism) %>% 
+    map(pull, bgc_info)
+
+bgc_annotation
+```
+
+### Add annotations and BGC types 
+
+The BGCs need more informative names, to make correlation heatmaps and networks
+easier to interpret.
+
+```{r}
+named_bgcs_list <- map2(bgcs_list, bgc_annotation, setAnnotations)
+
+# write_rds(named_bgcs_list, "data/intermediate/BGCs_refined_boundaries_with_annotations.rds")
+```
+
+## Correlation between BGCs
+
+```{r}
+bgc_cors_list <- map2(cors_list, named_bgcs_list, collapseCors)
+```
+
+```{r}
+# Function for saving tabular version of correlation heatmap for reporting in 
+#   tables for publication, etc. 
+prep_for_save_cormat <- function(bgc_cors_obj) {
+    cor_matrix <- bgc_cors_obj@cors # Get correlation values
+    
+    # Get more informative names and add them to the matrix columns and rows
+    bgc_annotations <- bgc_cors_obj@rowRanges %>% 
+        getAnnotations() %>% 
+        str_remove_all("\\n") # some annotations include linebreaks
+    dimnames(cor_matrix) <- list(bgc_annotations,
+                                 bgc_annotations)
+    
+    # Round and to data frame for saving
+    cor_matrix %>% 
+        round(digits = 4) %>%
+        as_tibble(rownames = "rownames Corr. Matrix") %>% 
+        return()
+}
+
+# Save BGC co-expression
+# write_tsv(prep_for_save_cormat(bgc_cors_list[["Bc"]]),
+#           "data/output/BGC within species coexpression matrices/Bc.tsv")
+# write_tsv(prep_for_save_cormat(bgc_cors_list[["Fj"]]),
+#           "data/output/BGC within species coexpression matrices/Fj.tsv")
+# write_tsv(prep_for_save_cormat(bgc_cors_list[["allPk"]]),
+#           "data/output/BGC within species coexpression matrices/allPk.tsv")
+```
+
+### Visualize correlations
+
+```{r, fig.width=12, fig.height=10}
+bc_corplot <- plotCors(bgc_cors_list[["Bc"]], order = "hclust")
+```
+
+```{r, fig.width=12, fig.height=10}
+fj_corplot <- plotCors(bgc_cors_list[["Fj"]], order = "hclust")
+```
+
+```{r, fig.width=16, fig.height=14}
+allPk_corplot <- plotCors(bgc_cors_list[["allPk"]], order = "hclust", diag = F)
+```
+
+```{r}
+# png("figures/cors_within_organisms/BGC cors Bc.png", width=12, height=10, units = "in", res = 300)
+# plotCors(bgc_cors_list[["Bc"]], order = "hclust")
+# dev.off()
+# 
+# png("figures/cors_within_organisms/BGC cors Fj.png", width=12, height=10, units = "in", res = 300)
+# plotCors(bgc_cors_list[["Fj"]], order = "hclust")
+# dev.off()
+# 
+# png("figures/cors_within_organisms/BGC cors allPk.png", width=16, height=14, units = "in", res = 300)
+# plotCors(bgc_cors_list[["allPk"]], order = "hclust")
+# dev.off()
+```
+
+## Correlations details
+
+```{r}
+subset_expr_mat <- function(expr_matrix, genes) {
+    remaining_genes <- genes[genes %in% rownames(expr_matrix)]
+    
+    if (is.null(remaining_genes)) stop("No requested genes found in expression matrix, check why.")
+    
+    expr_dat <- expr_matrix[remaining_genes,] %>% 
+        t() %>% 
+        as.data.frame()
+    
+    return(expr_dat)
+}
+
+
+#' @param expr_matrix A matrix that has named columns representing samples and
+#'   named rows representing genes
+#' @param genes A vector of gene names that can be found in the rownames of `expr_matrix`
+#' @param sample_groups A vector of strings that indicate which group a sample belongs
+#'   to. Should be in the same order as the columns of `expr_matrix`. 
+#'   E.g. c("A", "A", "B", "B")
+plot_cor_scatter <- function(expr_matrix, genes, sample_groups) {
+    expr_dat <- subset_expr_mat(expr_matrix, genes)
+    
+    expr_dat[["SampleType"]] <- sample_groups
+        
+    # Install if required
+    if (!requireNamespace("GGally", quietly = TRUE)) install.packages("GGally")
+    
+    # GGally::ggpairs(expr_dat,
+    #                 mapping = aes(color = SampleType, alpha = 0.5),
+    #                 legend = c(2,1),
+    #                 upper = list(continuous = GGally::wrap("cor", size = 2.5))) +
+    #     scale_color_manual(values = c("#1C86EE", "#E31A1C", "#008B00", "#6A3D9A", "#FF7F00", "#000000",
+    #                                   "#FFD700", "#7EC0EE", "#90EE90", "#FDBF6F", "#B3B3B3", "#B03060",
+    #                                   "#FF83FA", "#00CED1", "#8B4500"))
+    
+    my_plot <- GGally::ggscatmat(expr_dat,
+                      color = "SampleType",
+                      alpha = 0.5) +
+        scale_color_manual(values = c("#1C86EE", "#E31A1C", "#008B00", "#6A3D9A", "#FF7F00", "#000000",
+                                      "#FFD700", "#7EC0EE", "#90EE90", "#FDBF6F", "#B3B3B3", "#B03060",
+                                      "#FF83FA", "#00CED1", "#8B4500")) +
+    theme(panel.grid = element_blank(), panel.background = element_rect(fill = "#f8f8f8")) 
+    
+    my_plot
+}
+```
+
+### Check which samples are correlated
+
+Is there also a correlation within the different treatments? Here I'm checking the
+strongest correlation of all BGC pairs.
+
+```{r, fig.height=30, fig.width=30}
+#| column: screen-inset-shaded
+pk_sidero_bgc_1 <- bgcs_list[["allPk"]][["BGC_1.9"]] %>% names()
+pk_sidero_bgc_2 <- bgcs_list[["allPk"]][["BGC_1.22"]] %>% names()
+
+# The correlations for each group are overlapping too much, the package does not
+#   allow easy changing of the geom_text size for the correlation per group
+font_size = 2.5
+default_size <- GeomText$default_aes$size
+update_geom_defaults("text", list(size = font_size))
+
+pk_siderophore_plot <- plot_cor_scatter(expr_matrix = expr_list[["allPk"]],
+                 genes = c(pk_sidero_bgc_1 , pk_sidero_bgc_2),
+                 sample_groups = colnames(expr_list[["allPk"]]) %>% str_remove_all("\\d+$"))
+pk_siderophore_plot <- pk_siderophore_plot +
+    labs(title = "allPk correlations between siderophore BGCs", 
+         subtitle = "check column header to distinguish between BGC loci",
+         caption = paste0("Full BGC titles: \n",
+                          "allPk_1.22 - NRP-metallophore | NRPS (Pyoverdine-like siderophore -\n peptide backbone locus)",
+                          "allPk_1.9 - NRPS (Pyoverdine-like siderophore -\n chromophore NRPS locus)"))
+         
+pk_siderophore_plot
+update_geom_defaults("text", list(size = default_size))
+
+```
+
+
+```{r, eval=FALSE}
+#| eval: false
+font_size = 2.2
+default_size <- GeomText$default_aes$size
+update_geom_defaults("text", list(size = font_size))
+
+pk_siderophore_plot
+ggsave("figures/cors_within_organisms/correlation_scatter_Pk_siderophore_BGCs.svg", 
+       device = "svg", width = 30, height = 30)
+
+update_geom_defaults("text", list(size = default_size))
+```
+
+Looks like there is even a strong correlation between BGC genes, even within the 
+different sample groups.
+
+For contrast it would be good to check another one, this one is somewhat lower in 
+correlation with the two siderophore clusters shown earlier, but still overall
+one of the higher correlations.
+
+### My own solution to BGC gene vs gene correlations
+
+I didn't like the workarounds that I had to use for the previous plot, so I tried
+making my own version.
+
+```{r, fig.width=30, fig.height=7}
+my_pairs_cors <- function(gene_set1, gene_set2, expr_matrix) {
+    tmp_a <- subset_expr_mat(expr_matrix = expr_matrix , genes = gene_set1) %>% 
+        rownames_to_column("sample") %>% 
+        pivot_longer(-1, names_to = "gene", values_to = "expression")
+    tmp_b <- subset_expr_mat(expr_matrix = expr_matrix, genes = gene_set2) %>% 
+        rownames_to_column("sample") %>% 
+        pivot_longer(-1, names_to = "gene2", values_to = "expression2")
+    
+    tmp_ab <- left_join(tmp_a, tmp_b, by = join_by(sample)) %>% 
+        arrange(gene, gene2) %>% 
+        mutate(sample_type = sample %>% str_remove_all("\\d+$"))
+    
+    ggplot(tmp_ab, aes(x = expression, y = expression2, color = sample_type)) +
+        geom_point() +
+        # facet_grid(rows = vars(gene), cols = vars(gene2), scales = "free") +
+        ggh4x::facet_nested(rows = vars(gene), cols = vars(gene2), scales = "free",
+                            independent = TRUE) +
+        scale_color_manual(values = c("#1C86EE", "#E31A1C", "#008B00", "#6A3D9A", "#FF7F00", "#000000",
+                                      "#FFD700", "#7EC0EE", "#90EE90", "#FDBF6F", "#B3B3B3", "#B03060",
+                                      "#FF83FA", "#00CED1", "#8B4500")) +
+        ggpubr::theme_pubclean() +
+        theme(#axis.text = element_text(size = 6),
+            strip.background =element_rect(color="#dedede", fill="#dedede", linetype="solid"),
+            strip.text=element_text(size=7),
+            panel.border = element_rect(fill = NA, colour = "#dedede"),
+            axis.text = element_blank(),
+            axis.ticks = element_blank(),
+            panel.background = element_rect(fill = "#f8f8f8"))
+}
+```
+
+
+```{r, fig.width=30, fig.height=7}
+#| column: screen-inset-shaded
+my_pairs_cors(expr_matrix = expr_list[["allPk"]], pk_sidero_bgc_1, pk_sidero_bgc_2)
+```
+
+```{r, fig.width=14, fig.height=7}
+#| column: screen-inset-shaded
+pk_lesser_cor <- bgcs_list[["allPk"]][["BGC_1.19a"]] %>% names()
+my_pairs_cors(expr_matrix = expr_list[["allPk"]], pk_sidero_bgc_1, pk_lesser_cor)
+```
+
+## Main expression profiles
+
+The BGCs of each organism seem to be forming a few clusters based on the heatmap.
+It would be interesting to see what the shared expression profiles of these are.
+
+First I need to summarize the expression profiles for each cluster, as they also 
+contain multiple genes. I will do this by determining the BGCs eigengene, which
+is the first principal component of the genes in the cluster.
+
+### Module Eigengenes
+
+```{r}
+#' Extract Principal Component Loadings
+#'
+#' This function extracts the loadings of the principal components (PCs) from 
+#' the expression data, similar to module eigengenes. The expression data should 
+#' have genes in columns and samples in rows. 
+#' 
+#' @param strain_expr A numeric matrix or data frame with genes in columns and samples in rows.
+#' @param nPC An integer specifying the number of principal components to extract.
+#' @param strain_name A character string specifying the strain name to be 
+#'   prefixed to the PC names in the output. If NULL, no prefix is added.
+#' 
+#' @return A data frame with the loadings of the specified number of principal components.
+#'         Each column represents a principal component, optionally prefixed with the strain name.
+extract_pcs <- function(strain_expr, nPC = 1, strain_name = NULL) {
+    
+    # Perform z-score normalization
+    zscore_counts <- scale(strain_expr)
+    
+    # Perform PCA
+    me <- WGCNA::moduleEigengenes(strain_expr, 
+                                  # Required by this function, we take all genes as one module
+                                  colors = rep("grey", times = ncol(strain_expr)), 
+                                  scale = F, 
+                                  nPC = nPC)
+    eigengene <- me$eigengenes
+    colnames(eigengene) <- paste0("PC", 1:nPC)
+    
+    # Optionally prefix the strain name to the PC names
+    if (!is.null(strain_name)) {
+        eigengene <- rename_with(eigengene, ~ paste(strain_name, .x, sep = "_"))
+    }
+    
+    return(eigengene)
+}
+```
+
+```{r}
+#' Get the representative expression for a set of genes. This will be the module
+#'   eigengene of those genes.
+#'   
+#' @param expr_df Matrix with rownames and colnames, rows should be genes
+#' @param genes Vector of gene names
+extract_geneset_pcs <- function(expr_df, genes) {
+    expr_subset <- expr_df[genes,,drop = FALSE]
+    
+    expr_subset %>% 
+        t() %>% 
+        extract_pcs
+}
+
+# Get the names of the genes in each BGC
+bgc_genes_lists <- named_bgcs_list %>% 
+    map(function(bgcs_strain_i) {
+        map(bgcs_strain_i, names)
+    })
+
+bgc_mes_list <- bgc_genes_lists %>% 
+    imap(function(bgc_genes_list_i, org_name) {
+        map(bgc_genes_list_i, function (bgc_genes_i) {
+            extract_geneset_pcs(expr_list[[org_name]], bgc_genes_i)
+        })
+    })
+```
+
+```{r}
+#' Visualize module eigengenes, THOR experiment
+#' 
+#' @param me_df Data frame with one column: PC1, there should be rownames which 
+#'   are equal to the samples of the experiment.
+#' @param thor_organism Character specifying the organism for reordering of samples.
+#' @param add_points Logical indicating whether to add points for individual 
+#'   samples or not. Default is TRUE.
+plot_me <- function(me_df, thor_organism = NULL, add_points = TRUE) {
+    plot_data <- me_df %>% 
+        rownames_to_column(var = "Sample") %>% 
+        mutate(SampleType = str_remove_all(Sample, "\\d+$")) 
+    
+    if (!is.null(thor_organism)) {
+        bc_levels <- c("wt_B", "wt_BF", "wt_BK", "mu_BK", "mu_BdelkecK", 
+                       "wt_BFK", "mu_BFK", "hi_BFK", "mu_BFdelkecK", 
+                       "hi_BFdelkecK")
+        fj_levels <- c("wt_F", "wt_BF", "wt_FK", "mu_FK", "mu_FloK", "mu_FdelkecK", 
+                       "wt_BFK", "mu_BFK", "hi_BFK", "mu_BFdelkecK", "hi_BFdelkecK")
+        allPk_levels <- c("wt_K", "mu_K", "mu_delkecK", "wt_BK", "mu_BK", "mu_BdelkecK", "wt_FK",
+                          "mu_FK", "mu_FloK", "mu_FdelkecK", "wt_BFK", "mu_BFK", "hi_BFK", 
+                          "mu_BFdelkecK", "hi_BFdelkecK")
+        
+        selected_lvls <- switch(thor_organism,
+            Bc = bc_levels,
+            Fj = fj_levels,
+            allPk = allPk_levels
+        )
+        
+        plot_data <- plot_data %>% 
+            mutate(SampleType = factor(SampleType, levels = selected_lvls))
+    }
+    
+    plot <- ggplot(plot_data, mapping = aes(x = SampleType, y = PC1, 
+                             group = SampleType)) +
+        geom_boxplot(width=0.4, color = "midnightblue", outlier.size = 0.6) + 
+        ggpubr::theme_pubr() +
+        theme(axis.text.x = element_text(angle = 45, hjust = 1))
+    
+    if (add_points) {
+        plot <- plot + geom_point(color = "#66666633", position = position_jitter(w = 0.2, h = 0))
+    }
+    
+    return(plot)
+}
+
+
+#' Visualize module eigengenes, THOR experiment
+#' 
+#' @param me_df Data frame with one column: PC1, there should be rownames which 
+#'   are equal to the samples of the experiment.
+plot_expr <- function(me_df, thor_organism = NULL) {
+    plot_data <- me_df %>% 
+        rownames_to_column(var = "Sample") %>% 
+        mutate(SampleType = str_remove_all(Sample, "\\d+$")) 
+    
+    if (!is.null(thor_organism)) {
+        bc_levels <- c("wt_B", "wt_BF", "wt_BK", "mu_BK", "mu_BdelkecK", 
+                       "wt_BFK", "mu_BFK", "hi_BFK", "mu_BFdelkecK", 
+                       "hi_BFdelkecK")
+        fj_levels <- c("wt_F", "wt_BF", "wt_FK", "mu_FK", "mu_FloK", "mu_FdelkecK", 
+                       "wt_BFK", "mu_BFK", "hi_BFK", "mu_BFdelkecK", "hi_BFdelkecK")
+        allPk_levels <- c("wt_K", "mu_K", "mu_delkecK", "wt_BK", "mu_BK", "mu_BdelkecK", "wt_FK",
+                          "mu_FK", "mu_FloK", "mu_FdelkecK", "wt_BFK", "mu_BFK", "hi_BFK", 
+                          "mu_BFdelkecK", "hi_BFdelkecK")
+        
+        selected_lvls <- switch (thor_organism,
+            Bc = bc_levels,
+            Fj = fj_levels,
+            allPk = allPk_levels
+        )
+        
+        plot_data <- plot_data %>% 
+            mutate(SampleType = factor(SampleType, levels = selected_lvls)) %>% 
+            arrange(SampleType, Sample) %>% 
+            mutate(Sample = fct_inorder(Sample))
+    }
+    
+    ggplot(plot_data, mapping = aes(x = Sample, y = PC1)) +
+        geom_point(color = "#cd6600") +
+        ggpubr::theme_pubr() +
+        theme(axis.text.x = element_text(angle = 45, hjust = 1, size = 5))
+}
+
+# This could be used to check all BGC MEs for Bc
+# bgc_mes_list[1] %>% 
+#     map(function(bgc_mes){
+#         imap(bgc_mes, function(bgc_me_i, bgc_name) {
+#             plot_me(bgc_me_i, thor_organism = "Bc") + 
+#                 ggtitle(paste0("ME plot - ", bgc_name))
+#         }) 
+#     })
+```
+
+```{r}
+# Check whether the MEs seem like they actually represent the gene expression profile
+test_bgc_idx <- "BGC_1.31"
+test_organism_idx <- 1
+if (is.numeric(test_bgc_idx)) {
+    test_bgc_name <- names(named_bgcs_list[[test_organism_idx]])[test_bgc_idx]
+} else {
+    test_bgc_name <- test_bgc_idx
+}
+test_gene_names <- named_bgcs_list[[test_organism_idx]][[test_bgc_idx]] %>% 
+    names() %>% 
+    set_names()
+
+# Boxplot of the ME
+bgc_mes_list[test_organism_idx] %>% 
+    map(function(bgc_mes){
+       map(bgc_mes[test_bgc_idx], plot_me, thor_organism = "Bc") 
+    }) %>% 
+    # Unlist the plot and add title
+    {.[[1]][[1]]} +
+    ggtitle(paste0("ME plot - ", test_bgc_name))
+
+# Plot the genes individually
+map(test_gene_names, ~ .x %>% 
+        {expr_list[[test_organism_idx]][.,,drop = F]} %>%
+        t() %>%
+        as.data.frame() %>%
+        dplyr::rename(PC1 = 1) %>%
+        plot_me(thor_organism = "Bc") +
+        ggtitle(paste0(test_bgc_name, " - ", .x)) +
+        theme(axis.text.x = element_blank())) %>% 
+    {cowplot::plot_grid(plotlist = .)}
+
+
+# plot the ME
+bgc_mes_list[[test_organism_idx]][[test_bgc_idx]] %>% 
+    plot_expr(thor_organism = "Bc") + 
+    ggtitle(paste0("ME plot - ", test_bgc_name))
+
+# Plot the genes individually
+map(test_gene_names, ~ .x %>% 
+        {expr_list[[test_organism_idx]][.,,drop = F]} %>%
+        t() %>%
+        as.data.frame() %>%
+        dplyr::rename(PC1 = 1) %>%
+        plot_expr(thor_organism = "Bc") +
+        ggtitle(paste0(test_bgc_name, " - ", .x)) +
+        theme(axis.text.x = element_blank())) %>% 
+    {cowplot::plot_grid(plotlist = .)}
+```
+
+### Clustering of MEs
+
+I observe a few clusters in the heatmap of BGC co-expression. I want to see if the
+same clustering pattern occurs when I correlate the MEs of the BGCs. This might
+make it easier to see which pattern generally occurs in the clusters of BGCs, otherwise 
+I would need to extract the order of BGC from the clustered heatmap earlier and 
+then figure out how to make a similar arrangement of ME plots, which seems more
+laborious.
+
+::: {.callout-note}
+I realized that the correlation of MEs is a different method to determine BGC 
+relation than what COBAIN does (not an issue, but it gives different results). 
+I prefer COBAINs method, as it does not discard info like module eigengenes (
+which are only the 1st PC). So the old code below is the first attempt that I 
+discontinue at some point, since I'll try the method that seemed more laborious at first.
+(turned out to be much easier). I include the old code if I ever wan tot compare the 
+ME and COBAIN strategy.
+:::
+
+#### Old - Correlation of MEs
+
+```{r}
+combine_my_mes <- . %>% 
+    map(~ as_tibble(t(.x))) %>% 
+    bind_rows(.id = "BGC_name") %>% 
+    column_to_rownames("BGC_name") %>% 
+    t()
+
+mes_df_list <- bgc_mes_list %>% 
+    map(combine_my_mes)
+
+# prettier printing
+mes_df_list[[1]] %>% as_tibble(rownames = "rownames")
+```
+
+```{r}
+me_cors_list <- map(mes_df_list, cor)
+
+# prettier printing
+me_cors_list[[1]] %>% as_tibble(rownames = "rownames")
+```
+
+#### Old - Hclust of MEs
+
+```{r}
+# Compute distance matrix using 1 - correlation
+cor_to_dist <- function(x) as.dist(1 - cor(x))
+dist_matrix_list <- map(me_cors_list, cor_to_dist)
+
+# Perform hierarchical clustering, average linkage since that is common with WGCNA analysis
+hc_list <- map(dist_matrix_list, hclust, method = "complete")
+
+# Convert to dendrogram
+dend_list <- map(hc_list, as.dendrogram)
+
+# Plot the dendrogram
+par(mar = c(6, 4, 4, 2) + 0.1) # Optional: Adjust margins
+plot(dend_list[["Bc"]], main = "Bc - Hierarchical clustering of BGCs")
+```
+
+Here I noticed that the clustering is not the same as COBAIN produces, so I will 
+not continue this approach. Instead, I can use the correlation values that COBAIN
+produced directly and do something similar.
+
+#### Hclust of MEs
+
+```{r}
+# Compute distance matrix using 1 - correlation
+cor_to_dist <- function(x) as.dist(1 - cor(x))
+dist_matrix_list <- bgc_cors_list %>% 
+    map(pluck, "cors") %>% 
+    map(cor_to_dist)
+
+# Perform hierarchical clustering, average linkage since that is common with WGCNA analysis
+hc_list <- map(dist_matrix_list, hclust, method = "complete")
+
+# Convert to dendrogram
+dend_list <- map(hc_list, as.dendrogram)
+
+# Now we just need to make sure the dendrograms are showing in the same order as
+#   they do in the heatmap 
+bc_order <- bc_corplot$corr %>% colnames() %>% str_extract("\\S+") %>% 
+    str_replace("Bc", "BGC")
+fj_order <- fj_corplot$corr %>% colnames() %>% str_extract("\\S+") %>% 
+    str_replace("Fj", "BGC")
+allpk_order <- allPk_corplot$corr %>% colnames() %>% str_extract("\\S+") %>% 
+    str_replace("allPk", "BGC")
+
+# For easier manipulation seperate objects
+bc_dend <- dend_list[["Bc"]]
+fj_dend <- dend_list[["Fj"]]
+allpk_dend <- dend_list[["allPk"]]
+
+# Reorder the dendrogram
+bc_reordered <- bc_dend %>% 
+    reorder(match(bc_order, names(bgcs_list[["Bc"]])))
+fj_reordered <- fj_dend %>% 
+    reorder(match(fj_order, names(bgcs_list[["Fj"]])))
+allpk_reordered <- allpk_dend %>% 
+    reorder(match(allpk_order, names(bgcs_list[["allPk"]])))
+
+# Plot the reordered dendrogram
+par(mar = c(6, 4, 4, 2) + 0.1) # Optional: Adjust margins
+plot(bc_reordered, main = "Bc - Hierarchical clustering of BGCs")
+plot(fj_reordered, main = "Fj - Hierarchical clustering of BGCs")
+plot(allpk_reordered, main = "allP - Hierarchical clustering of BGCs")
+```
+
+```{r, fig.width=2, fig.height=2}
+# Convenience function for plotting BGC expression profile
+plot_me_by_bgc <- function(bgc, thor_organism, faint_ax_labs = F) {
+    me_df <- bgc_mes_list[[thor_organism]][[bgc]]
+    
+    # How should axis labels be shown? 
+    ax_theme <- theme(axis.text = element_blank(), 
+                      axis.text.x = element_blank(),
+                      axis.title = element_blank()) 
+    
+    me_plot <- plot_me(me_df, thor_organism = thor_organism, add_points = F) +
+        ax_theme
+    
+    if (faint_ax_labs) {
+        me_plot <- me_plot +
+            # geom_text(aes(label = SampleType), angle = 90, y = 0, hjust = 0, color = "#00000033") 
+            geom_text(aes(label = SampleType), angle = 90, y = -Inf, hjust = -0.05, 
+                      size = 1.2, color = "#dddddd")  +
+            # Add this again so it will be in front
+             geom_boxplot(width=0.4, color = "midnightblue", outlier.size = 0.6) 
+    }
+    
+    return(me_plot)
+}
+
+plot_all_bgc_mes <- function(bgc_names, strain_name, faint_ax_labs = T) {
+    mes_plotlist <- bgc_names %>% 
+        set_names() %>% 
+        map(plot_me_by_bgc, strain_name, faint_ax_labs)
+    
+    # No plot has axis text currently. We want it tho, only for the last one
+    mes_plotlist[[length(mes_plotlist)]] <- mes_plotlist[[length(mes_plotlist)]] + 
+        theme(axis.text.x = element_text(angle = 45, hjust = 1, size = 7, vjust = 0.95))
+    
+    return(mes_plotlist)
+}
+
+
+bc_mes_plotlist <- plot_all_bgc_mes(bc_order, "Bc")
+fj_mes_plotlist <- plot_all_bgc_mes(fj_order, "Fj")
+allpk_mes_plotlist <- plot_all_bgc_mes(allpk_order, "allPk")
+
+n_bc_plots <- length(bc_mes_plotlist)
+bc_mes_plotlist[(n_bc_plots-1): n_bc_plots]
+```
+
+
+```{r, fig.width=1.8, fig.height=21, eval=FALSE}
+#| eval: false
+combine_me_plots <- function(me_plot_list) {
+    cowplot::plot_grid(plotlist = me_plot_list, 
+                       ncol = 1,
+                       labels = names(me_plot_list),
+                       label_size = 7,
+                       hjust = -0.3, 
+                       vjust = 1,
+                       rel_heights = c(rep(1, length(me_plot_list)-1), 1.5))
+}
+
+combine_me_plots(bc_mes_plotlist)
+ggsave("figures/final_bgcs_me_expression/Bc_bgcs.png", device = "png", width = 1.8, height = 21)
+combine_me_plots(fj_mes_plotlist)
+ggsave("figures/final_bgcs_me_expression/Fj_bgcs.png", device = "png", width = 2, height = 24)
+combine_me_plots(allpk_mes_plotlist)
+ggsave("figures/final_bgcs_me_expression/allPk_bgcs.png", device = "png", width = 2.6, height = 22)
+```
+
+## Session Info
+
+```{r}
+sessionInfo()
+```

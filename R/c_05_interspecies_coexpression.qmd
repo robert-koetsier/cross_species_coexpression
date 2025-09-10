@@ -1,0 +1,630 @@
+---
+title: "Correlation of BGCs between species"
+author: "Robert Koetsier"
+format: html
+date: "2024-02-23"
+date-modified: last-modified
+abstract: |
+    Can we learn something about microbe interactions by applying co-expression 
+    analysis on a between species level? Here I investigate for which BGCs we 
+    can observe co-expression between the species of the THOR community
+---
+
+```{r package-installation}
+#| include: false
+# Install packages if not installed yet
+
+# For setting working directory
+if (!requireNamespace("here", quietly = TRUE)) install.packages("here") 
+if (!requireNamespace("whereami", quietly = TRUE)) install.packages("whereami") 
+if (!requireNamespace("quarto", quietly = TRUE)) install.packages("quarto") 
+# Other packages
+if (!requireNamespace("tidyverse", quietly = TRUE)) install.packages("tidyverse")
+# if (!requireNamespace("readxl", quietly = TRUE)) install.packages("readxl")
+```
+
+## Load libraries
+
+```{r libraries, message=FALSE}
+#| message: false
+#| warning: false
+library(tidyverse) # Libraries to load files and do data wrangling
+library(COBAIN)
+```
+
+## Set working directory
+
+```{r}
+# Assuming this script can be found nested in a project directory 
+if (interactive()) { # In Rstudio
+    whereami::whereami() %>% here::i_am()
+    wd <- here::here()
+} else { # When knitting
+    wd <- quarto::quarto_inspect()$dir
+}
+
+# Set working directory
+knitr::opts_knit$set(root.dir = normalizePath(wd))
+```
+
+## Load data
+
+### Expression data
+
+```{r}
+expr_list <- read_rds("data/intermediate/THOR_expression_per_strain_filtered_TMMnormalized_ARCSINHtranformed.rds")
+expr_list[c("loPk", "Pk", "delkecPk")] <- NULL # In a previous script I decided only to use the combined version
+
+# I need to harmonize with the antiSMASH object names which do not have strain prefix
+# Option 1: remove expr_list prefixes
+# row.names(expr_list[["Bc"]]) <- str_sub(row.names(expr_list[["Bc"]]), start = 4)
+# row.names(expr_list[["Fj"]]) <- str_sub(row.names(expr_list[["Fj"]]), start = 4)
+# row.names(expr_list[["allPk"]]) <- str_sub(row.names(expr_list[["allPk"]]), start = 4)
+# Option 2: (later) add prefixes to gene names in antiSMASH objects
+#   convert Pk to allPk prefix
+row.names(expr_list[["allPk"]]) <- paste0("all", row.names(expr_list[["allPk"]]))
+
+
+# Preview, Prints better as tibble
+expr_list[[1]] %>% as_tibble(rownames = "rownames")
+```
+
+### Load BGC info
+
+```{r}
+named_bgcs_list <- read_rds("data/intermediate/BGCs_refined_boundaries_with_annotations.rds")
+
+# tibble for prettier preview
+named_bgcs_list[[1]] %>% tabulateRegions() %>% as_tibble()
+
+# list to store BGC gene names
+bgc_gene_names <- list("Bc" = list(),
+                       "Fj" = list(),
+                       "allPk" = list())
+
+# Add organism prefixes to gene names
+for (strain in names(named_bgcs_list)) {
+    
+    strain_bgcs <- named_bgcs_list[[strain]]
+    
+    for (bgc in names(strain_bgcs)) {
+        new_names <- paste0(strain, "_", names(strain_bgcs[[bgc]]))
+        
+        names(named_bgcs_list[[strain]][[bgc]]) <- new_names
+        
+        bgc_gene_names[[strain]][[bgc]] <- new_names
+    }
+}
+
+# check if prefixing names worked 
+named_bgcs_list[["allPk"]][[1]] %>% names()
+
+# check the bgc gene names object
+bgc_genes_vct <- unlist(bgc_gene_names)
+bgc_gene_names[1] %>% str()
+```
+
+### Load info about organism sample presence
+
+```{r}
+presence_df <- read_tsv("data/intermediate/metadata_species_sample_occurence.tsv")
+
+presence_df <- presence_df %>% 
+    rowwise() %>% 
+    mutate(across(-c(sample, experiment), ~ if_else(.x, sample, NA))) %>% 
+    mutate(allPk = ifelse(sum(!is.na(c(Pk, delkecPk, loPk))) > 0, 
+                          na.omit(c(Pk, delkecPk, loPk)), 
+                          NA)) %>% 
+    select(-Pk, -delkecPk, -loPk) # only keep the combined allPK
+
+presence_df
+```
+
+## Calculate correlations between organisms
+
+### Determine shared samples
+
+```{r}
+#' extract values from sample column in rows where col1 and col2 are not NA
+extract_shared <- function(df, col1, col2) {
+    rowwise(df) %>% 
+        filter(!is.na({{ col1 }}) && !is.na({{ col2 }})) %>% 
+        pull(sample)
+}
+
+bc_fj_samples <- extract_shared(df = presence_df, Bc, Fj) 
+bc_allpk_samples <- extract_shared(df = presence_df, Bc, allPk)
+fj_allpk_samples <- extract_shared(df = presence_df, Fj, allPk)
+
+bc_fj_samples
+```
+
+### Calculate correlation
+
+```{r}
+#' Correlate all-vs-all gene expression between two strains
+#'
+#' @param expr1, expr2 Matrix with rownames as names of genes and column names 
+#'   are samples.
+#' @parm shared_samples A vector of strings, matching with the column names
+#'   that are found in both expression dataframes
+cor_2_strains <- function(expr1, expr2, shared_samples) {
+    expr1 <- expr1[,colnames(expr1) %in% shared_samples]
+    expr2 <- expr2[,colnames(expr2) %in% shared_samples]
+    
+    result_cor <- WGCNA::cor(t(expr1), t(expr2))
+    
+    result_cor
+}
+```
+
+```{r}
+bc_allPk_cors <- cor_2_strains(expr1 = expr_list[["Bc"]],
+              expr2 = expr_list[["allPk"]],
+              shared_samples = bc_allpk_samples) 
+bc_fj_cors <- cor_2_strains(expr1 = expr_list[["Bc"]],
+              expr2 = expr_list[["Fj"]],
+              shared_samples = bc_fj_samples) 
+fj_allPk_cors <- cor_2_strains(expr1 = expr_list[["Fj"]],
+              expr2 = expr_list[["allPk"]],
+              shared_samples = fj_allpk_samples) 
+
+# Save for reuse in other scripts
+# save(bc_allPk_cors, bc_fj_cors, fj_allPk_cors, file = "data/intermediate/all_correlations_between_genomes.Rdata")
+
+# Preview, tibble for nicer printing
+bc_allPk_cors %>% 
+    as_tibble(rownames = "rownames")
+```
+
+### Check density plots
+
+```{r, eval=FALSE}
+# Create a list of correlation matrices
+cors_combined <- list("bc_allPk" = bc_allPk_cors,
+                      "bc_fj" = bc_fj_cors,
+                      "fj_allPk" = fj_allPk_cors) %>% 
+    # Convert each matrix to tibble with rownames as a column
+    map(~ as_tibble(.x, rownames = "Gene1")) %>% 
+    # convert into long format as required for ggplot
+    map(~ pivot_longer(.x, -1, names_to = "Gene2", values_to = "Correlation")) %>% 
+    # Combine all tibbles into one, add identifier for comparison
+    bind_rows(.id = "Comparison") 
+
+# print some random rows as preview
+cors_combined %>% 
+    slice_sample(n = 20)
+
+# Plot density
+cors_plot_all <- ggplot(cors_combined, aes(x = Correlation, fill = Comparison)) +
+  geom_density(alpha = 0.4) +
+  labs(x = "Correlation", y = "Density") +
+  ggpubr::theme_pubr() +
+    ggtitle("All vs all genes")
+
+rm(cors_combined)
+```
+
+```{r, fig.height=5, fig.width=10, eval=FALSE}
+# Check how many BGC genes
+lengths(map(bgc_gene_names, flatten))
+
+bc_allPk_subset_bgc <- bc_allPk_cors[unlist(bgc_gene_names$Bc), unlist(bgc_gene_names$allPk)]
+bc_fj_subset_bgc <- bc_fj_cors[unlist(bgc_gene_names$Bc), unlist(bgc_gene_names$Fj)]
+fj_allPk_subset_bgc <- fj_allPk_cors[unlist(bgc_gene_names$Fj), unlist(bgc_gene_names$allPk)]
+dim(bc_allPk_subset_bgc)
+
+# Combine the subsets into a list
+cors_combined_subset_bgc <- list("bc_allPk" = bc_allPk_subset_bgc,
+                                 "bc_fj" = bc_fj_subset_bgc,
+                                 "fj_allPk" = fj_allPk_subset_bgc) %>% 
+    # Convert each matrix to tibble with rownames as a column
+    map(~ as_tibble(.x, rownames = "Gene1")) %>% 
+    # convert into long format as required for ggplot
+    map(~ pivot_longer(.x, -1, names_to = "Gene2", values_to = "Correlation")) %>% 
+    # Combine all tibbles into one, add identifier for comparison
+    bind_rows(.id = "Comparison") 
+
+cors_plot_bgc <- ggplot(cors_combined_subset_bgc, aes(x = Correlation, fill = Comparison)) +
+  geom_density(alpha = 0.4) +
+  labs(x = "Correlation", y = "Density") +
+  ggpubr::theme_pubr() +
+    ggtitle("BGC vs BGC genes")
+
+cowplot::plot_grid(cors_plot_all, cors_plot_bgc, 
+                   vjust = 0)
+
+# ggsave("figures/cors_between_organisms/density_plot_all_correlations.png", 
+#        device = "png", height = 5, width = 10)
+```
+
+```{r, fig.height=5, fig.width=10}
+#| echo: false
+knitr::include_graphics(file.path(wd, "figures", "cors_between_organisms", "density_plot_all_correlations.png"), 
+                        rel_path = F)
+```
+
+
+### Save BGC co-expression
+
+```{r, fig.width=16, fig.height=14}
+# Simplify COBAIN correlation matrix object
+## I did this initially to extract the object for visualization, but now I found
+##   a way to use the actual COBAIN functions
+corMat_to_mat <- function(a_vs_b_cors, a_bgcs, b_bgcs) {
+    bgc_cors <- collapseCors(cors = a_vs_b_cors, group1 = a_bgcs, group2 = b_bgcs) 
+    
+    row_anno <- bgc_cors@rowRanges %>% getAnnotations()
+    col_anno <- bgc_cors@colRanges %>% getAnnotations()
+    
+    cor_mat <- bgc_cors@cors
+    row.names(cor_mat) <- row_anno
+    colnames(cor_mat) <- col_anno
+    
+    return(cor_mat)
+}
+
+# To use the above function
+# bc_allPk_bgc_cors <- corMat_to_mat(bc_allPk_cors,
+#                                    named_bgcs_list[["Bc"]],
+#                                    named_bgcs_list[["allPk"]])
+# bc_allPk_bgc_cors %>%     # Initial heatmap visualization attempt, better see below
+#     pheatmap::pheatmap()
+```
+
+
+```{r}
+# Prepare for saving
+# bc_allPk_bgc_cors <- corMat_to_mat(bc_allPk_cors,
+#                                    named_bgcs_list[["Bc"]],
+#                                    named_bgcs_list[["allPk"]]) %>% 
+#     round(digits = 4) %>%
+#     as_tibble(rownames = "rownames Corr. Matrix") %>% 
+#     # columnnames may include \n
+#     rename_with(.fn = ~ str_remove_all(.x, "\\n"))
+# 
+# bc_fj_bgc_cors <- corMat_to_mat(bc_fj_cors,
+#                                 named_bgcs_list[["Bc"]],
+#                                 named_bgcs_list[["Fj"]]) %>% 
+#     round(digits = 4) %>%
+#     as_tibble(rownames = "rownames Corr. Matrix") %>% 
+#     rename_with(.fn = ~ str_remove_all(.x, "\\n"))
+# 
+# fj_allPk_bgc_cors <- corMat_to_mat(fj_allPk_cors,
+#                                    named_bgcs_list[["Fj"]],
+#                                    named_bgcs_list[["allPk"]]) %>% 
+#     round(digits = 4) %>%
+#     as_tibble(rownames = "rownames Corr. Matrix") %>% 
+#     rename_with(.fn = ~ str_remove_all(.x, "\\n"))
+
+# Save for attaching to publication, and for extracting Pearson r for 
+#   interesting relations.
+# write_tsv(bc_allPk_bgc_cors, "data/output/BGC cross species coexpression matrices/Bc_vs_allPk.tsv")
+# write_tsv(bc_fj_bgc_cors, "data/output/BGC cross species coexpression matrices/Bc_vs_Fj.tsv")
+# write_tsv(fj_allPk_bgc_cors, "data/output/BGC cross species coexpression matrices/Fj_vs_allPk.tsv")
+```
+
+## Visualize correlation matrices
+
+```{r, fig.width=16, fig.height=14}
+# stackoverflow code to change size of ggplot colorbar
+make_fullsize <- function() structure("", class = "fullsizebar")
+
+ggplot_add.fullsizebar <- function(obj, g, name = "fullsizebar") {
+    h <- ggplotGrob(g)$heights
+    panel <- which(grid::unitType(h) == "null")
+    panel_height <- unit(1, "npc") - sum(h[-panel])
+    
+    
+    g +
+        guides(fill = guide_colorbar(barheight = panel_height,
+                                     title.position = "right",
+                                     frame.colour = "black",
+                                     ticks.colour = "black")) +
+        theme(legend.title = element_text(angle = -90, hjust = 0.5))
+}
+
+
+plotCors_a_vs_b <- function(a_vs_b_cors, a_bgcs, b_bgcs) {
+    bgc_cors <- collapseCors(cors = a_vs_b_cors, group1 = a_bgcs, group2 = b_bgcs) 
+    
+    row_anno <- bgc_cors@rowRanges %>% getAnnotations()
+    col_anno <- bgc_cors@colRanges %>% getAnnotations()
+    
+    cor_mat <- bgc_cors@cors
+    row.names(cor_mat) <- row_anno
+    colnames(cor_mat) <- col_anno
+    
+    cor_to_dist <- function(x) as.dist(1 - cor(x))
+    
+    # Perform hierarchical clustering, complete since that is the default for the 
+    #   heatmap of individual organisms
+    hc_x <- hclust(cor_to_dist(cor_mat), method = "complete")
+    hc_y <- hclust(cor_to_dist(t(cor_mat)), method = "complete")
+    
+    cor_mat_reorder <- cor_mat[hc_y$order, hc_x$order]
+    
+    # For comparison, here the issue is that I can't get the diagonal to show
+    # bgc_cors@cors <- cor_mat_reorder
+    # plotCors(bgc_cors, use.annotations = F)
+    
+    cor_heatmap <- cor_mat_reorder %>% 
+        as_tibble(rownames = "genes2") %>% 
+        pivot_longer(-1, names_to = "genes1", values_to = "Correlation") %>% 
+        mutate(genes1 = fct_inorder(genes1), 
+               genes2 = fct_inorder(genes2)) %>% 
+        ggplot(aes(genes1, genes2)) +
+        geom_tile(color = "grey", fill = "white", linewidth = 0.6) +
+        geom_tile(aes(fill = Correlation, height = abs(Correlation)^0.5, width = abs(Correlation)^0.5)) +
+        scale_fill_gradientn(colours = corrplot::COL2("RdBu", 200), limit = c(-1,1), space = "Lab",
+                             name="Pearson Correlation",  breaks = seq(-1, 1, 0.2)) +
+        scale_y_discrete(limits = rev) +
+        scale_x_discrete(position = "top") +
+        coord_fixed(expand = F) +
+        theme_minimal() +
+        theme(axis.text = element_text(size = 11, color = "black"),
+              axis.text.x.top = element_text(angle = 60, hjust=0),
+              plot.background = element_rect(fill = "white", color = "white")) +
+        labs(x = '', y = '') + 
+        make_fullsize()
+    
+    return(cor_heatmap)
+}
+```
+
+```{r, fig.width=16, fig.height=14}
+plotCors_a_vs_b(a_vs_b_cors = bc_allPk_cors,
+                a_bgcs = named_bgcs_list[["Bc"]],
+                b_bgcs = named_bgcs_list[["allPk"]]) +
+    labs(y = "Bacillus cereus", x = "Pseudomonas koreensis") 
+# ggsave("figures/cors_between_organisms/bc_vs_pk.png", device = "png", width = 16, height = 14)
+```
+
+
+```{r, fig.width=16, fig.height=11}
+plotCors_a_vs_b(a_vs_b_cors = bc_fj_cors,
+                a_bgcs = named_bgcs_list[["Bc"]],
+                b_bgcs = named_bgcs_list[["Fj"]]) +
+    labs(x = "Flavobacterium johnsoniae", y = "Bacillus cereus")
+# ggsave("figures/cors_between_organisms/fj_vs_bc.png", device = "png", width = 16, height = 11)
+```
+
+
+```{r, fig.width=16, fig.height=16}
+plotCors_a_vs_b(a_vs_b_cors = fj_allPk_cors,
+                a_bgcs = named_bgcs_list[["Fj"]],
+                b_bgcs = named_bgcs_list[["allPk"]]) +
+    labs(y = "Flavobacterium johnsoniae", x = "Pseudomonas koreensis")
+# ggsave("figures/cors_between_organisms/fj_vs_pk.png", device = "png", width = 16, height = 16)
+```
+
+## Correlation scatterplot visualization section
+
+```{r}
+subset_expr_mat <- function(expr_matrix, genes) {
+    remaining_genes <- genes[genes %in% rownames(expr_matrix)]
+    
+    if (is.null(remaining_genes)) stop("No requested genes found in expression matrix, check why.")
+    
+    expr_dat <- expr_matrix[remaining_genes,] %>% 
+        t() %>% 
+        as.data.frame()
+    
+    return(expr_dat)
+}
+
+my_pairs_cors <- function(gene_set1,
+                          gene_set2, 
+                          strain_name1,
+                          strain_name2,
+                          bgc_name1,
+                          bgc_name2,
+                          expr_matrix1,
+                          expr_matrix2,
+                          shared_samples) {
+    
+    tmp_a <- subset_expr_mat(expr_matrix = expr_matrix1 , genes = gene_set1) %>% 
+        rownames_to_column("sample") %>% 
+        filter(sample %in% shared_samples) %>% 
+        pivot_longer(-1, names_to = "gene", values_to = "expression") 
+    
+    tmp_b <- subset_expr_mat(expr_matrix = expr_matrix2, genes = gene_set2) %>% 
+        rownames_to_column("sample") %>% 
+        filter(sample %in% shared_samples) %>% 
+        pivot_longer(-1, names_to = "gene2", values_to = "expression2") 
+    
+    tmp_ab <- left_join(tmp_a, tmp_b, by = join_by(sample), 
+                         relationship = "many-to-many") %>% 
+        arrange(gene, gene2) %>% 
+        mutate(sample_type = sample %>% str_remove_all("\\d+$")) %>% 
+        mutate(community = sample_type %>% str_sub(start = 4)) %>% 
+        mutate(experiment = sample_type %>% str_sub(end = 2))
+    
+    ggplot(tmp_ab, aes(x = expression2, y = expression, color = community,
+                       shape = experiment)) +
+        geom_point() +
+        # facet_grid(rows = vars(gene), cols = vars(gene2), scales = "free") +
+        ggh4x::facet_nested(rows = vars(!!as_label(bgc_name1), gene), cols = vars(!!as_label(bgc_name2), gene2), scales = "free",
+                            independent = TRUE) +
+        scale_color_manual(values = c("#1C86EE", "#E31A1C", "#008B00", "#6A3D9A", "#FF7F00", "#000000",
+                                      "#FFD700", "#7EC0EE", "#90EE90", "#FDBF6F", "#B3B3B3", "#B03060",
+                                      "#FF83FA", "#00CED1", "#8B4500")) +
+        theme_classic() +
+        labs(x = paste0("Expression - ", strain_name2), y = paste0("Expression - ", strain_name1)) +
+        theme(#axis.text = element_text(size = 6),
+            strip.background =element_rect(color="#dedede", fill="#dedede", linetype="solid"),
+            strip.text=element_text(size=7),
+            panel.border = element_rect(fill = NA, colour = "#dedede"),
+            axis.text = element_blank(),
+            axis.ticks = element_blank(),
+            panel.background = element_rect(fill = "#f8f8f8")) 
+}
+
+wrap_my_pairs_cor <- function(strain1, bgc_code1, strain2, bgc_code2, 
+                             shared_samples,
+                             subset_genes1_idx = NULL,
+                             subset_genes2_idx = NULL,
+                             .named_bgcs_list = named_bgcs_list,
+                             .expr_list = expr_list) {
+    
+    strain_name1 <- switch(strain1,
+                           Bc = "Bacillus cereus",
+                           Fj = "Flavobacterium johnsoniae",
+                           allPk = "Pseudomonas koreensis")
+    strain_name2 <- switch(strain2,
+                           Bc = "Bacillus cereus",
+                           Fj = "Flavobacterium johnsoniae",
+                           allPk = "Pseudomonas koreensis")
+    
+    bgc_obj1 <- .named_bgcs_list[[strain1]][[bgc_code1]]
+    bgc_obj2 <- .named_bgcs_list[[strain2]][[bgc_code2]]
+    
+    # Get all gene names from both BGCs
+    bgc_obj1_genes <- names(bgc_obj1)
+    if (!is.null(subset_genes1_idx)) bgc_obj1_genes <- bgc_obj1_genes[subset_genes1_idx]
+    bgc_obj2_genes <- names(bgc_obj2)
+    if (!is.null(subset_genes2_idx)) bgc_obj2_genes <- bgc_obj2_genes[subset_genes2_idx]
+    
+    bgc_full_name1 <- bgc_obj1 %>% getAnnotations()
+    bgc_full_name2 <- bgc_obj2 %>% getAnnotations()
+    
+    my_pairs_cors(gene_set1 = bgc_obj1_genes, 
+                  gene_set2 = bgc_obj2_genes,
+                  strain_name1 = strain_name1,
+                  strain_name2 = strain_name2,
+                  bgc_name1 = bgc_full_name1,
+                  bgc_name2 = bgc_full_name2,
+                  expr_matrix1 = .expr_list[[strain1]],
+                  expr_matrix2 = .expr_list[[strain2]],
+                  shared_samples = shared_samples)
+}
+```
+
+
+```{r, fig.height=14, fig.width=30}
+#| column: screen-inset-shaded
+
+# Example of all vs all BGC genes, in other visualization I will select representative subsets 
+#   to make sure that the plot is smaller and easier to interpret
+wrap_my_pairs_cor("Bc", 
+                  "BGC_1.31",
+                  "allPk", 
+                  "BGC_1.22",
+                  bc_allpk_samples)
+```
+
+```{r, fig.height=10, fig.width=15}
+# subset of the BGCs for easier interpretation
+wrap_my_pairs_cor("Bc", 
+                  "BGC_1.31",
+                  "allPk", 
+                  "BGC_1.22", 
+                  subset_genes1_idx = c(1:3, 6),
+                  subset_genes2_idx = c(7:12),
+                  bc_allpk_samples) 
+
+# ggsave("figures/cors_between_organisms/cor_scatter/correlation_scatter_pk_siderophore_vs_bc_siderophore.png", device = "png",
+#        width = 15, height = 10)
+```
+
+```{r, fig.height=7, fig.width=10}
+wrap_my_pairs_cor("Bc", 
+                  "BGC_1.31", 
+                  "allPk", 
+                  "BGC_1.28",
+                  subset_genes1_idx = c(1:3, 6),
+                  subset_genes2_idx = c(2:6),
+                  bc_allpk_samples)
+
+# ggsave("figures/cors_between_organisms/cor_scatter/correlation_scatter_pk_koreenceine_vs_bc_siderophore.png", device = "png",
+#        width = 10, height = 7)
+```
+
+```{r, fig.height=10, fig.width=10}
+wrap_my_pairs_cor("Bc", 
+                  "BGC_1.27a", 
+                  "allPk", 
+                  "BGC_1.28",
+                  subset_genes2_idx = c(2:6),
+                  bc_allpk_samples)
+
+# ggsave("figures/cors_between_organisms/cor_scatter/correlation_scatter_pk_koreenceine_vs_bc_bacillithiol.png", device = "png",
+#        width = 10, height = 10)
+```
+
+```{r, fig.height=7, fig.width=10}
+wrap_my_pairs_cor("Fj", 
+                  "BGC_1.24", 
+                  "Bc", 
+                  "BGC_1.27a",
+                  subset_genes1_idx = c(3:7),
+                  bc_fj_samples)
+
+# ggsave("figures/cors_between_organisms/cor_scatter/correlation_scatter_fj_siderophore_vs_bc_bacillithiol.png", device = "png",
+#        width = 11, height = 8)
+```
+
+```{r, fig.height=8, fig.width=11}
+wrap_my_pairs_cor("Fj", 
+                  "BGC_1.24", 
+                  "Bc", 
+                  "BGC_1.31",
+                  subset_genes1_idx = c(3:7),
+                  bc_fj_samples)
+
+# ggsave("figures/cors_between_organisms/cor_scatter/correlation_scatter_fj_siderophore_vs_bc_siderophore.png", device = "png",
+#        width = 11, height = 8)
+```
+
+```{r, fig.height=9, fig.width=10}
+wrap_my_pairs_cor("Fj", 
+                  "BGC_1.24", 
+                  "allPk", 
+                  "BGC_1.28",
+                  subset_genes1_idx = c(3:7),
+                  subset_genes2_idx = c(2:6),
+                  fj_allpk_samples)
+
+# ggsave("figures/cors_between_organisms/cor_scatter/correlation_scatter_pk_koreenceine_vs_fj_siderophore.png", device = "png",
+#        width = 10, height = 9)
+```
+
+```{r, fig.height=9, fig.width=12}
+wrap_my_pairs_cor("Fj", 
+                  "BGC_1.24", 
+                  "allPk", 
+                  "BGC_1.22", 
+                  subset_genes1_idx = c(3:7),
+                  subset_genes2_idx = c(7:12),
+                  fj_allpk_samples)
+
+# ggsave("figures/cors_between_organisms/cor_scatter/correlation_scatter_pk_siderophore_vs_fj_siderophore.png", device = "png",
+#        width = 12, height = 9)
+```
+
+```{r, fig.height=6, fig.width=12}
+wrap_my_pairs_cor("Bc", 
+                  "BGC_1.33",
+                  "Fj", 
+                  "BGC_1.12", 
+                  subset_genes2_idx = c(1:3, 9:11),
+                  bc_fj_samples)
+
+# ggsave("figures/cors_between_organisms/cor_scatter/correlation_scatter_bc_vs_fj_example_poor_correlation.png", device = "png",
+#        width = 12, height = 6)
+```
+
+```{r, fig.height=11, fig.width=10}
+wrap_my_pairs_cor("Fj", 
+                  "BGC_1.27", 
+                  "allPk", 
+                  "BGC_1.28",
+                  subset_genes2_idx = c(2:6),
+                  fj_allpk_samples)
+```
+
+## Session Info
+
+```{r}
+sessionInfo()
+```

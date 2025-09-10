@@ -1,0 +1,762 @@
+---
+title: "Refinement of BGC boundaries"
+author: "Robert Koetsier"
+format: html
+date: "2024-01-26"
+date-modified: last-modified
+abstract: |
+    Before I can calculate the correlation of BGCs from different organisms I need
+    to refine the selection of genes that might belong to the BGCs. antiSMASH has
+    somewhat arbitrary boundaries for the BGCs, and may include genes that are not
+    actually involved in biosynthesis of the specialized metabolite. Here, I want
+    to check which BGCs will be interesting to include for later interorganismal 
+    co-expression analysis. For these BGCs, I will refine the boundaries and check
+    whether literture has indications as to which genes are actually part of the 
+    biosynthetic machinery.
+---
+
+```{r package-installation}
+#| include: false
+# Install packages if not installed yet
+
+# For setting working directory
+if (!requireNamespace("here", quietly = TRUE)) install.packages("here") 
+if (!requireNamespace("whereami", quietly = TRUE)) install.packages("whereami") 
+if (!requireNamespace("quarto", quietly = TRUE)) install.packages("quarto") 
+# Other packages
+if (!requireNamespace("tidyverse", quietly = TRUE)) install.packages("tidyverse")
+if (!requireNamespace("readxl", quietly = TRUE)) install.packages("readxl")
+```
+
+## Install COBAIN package
+
+```{r, message=FALSE}
+#| message: false
+if (!requireNamespace("devtools", quietly=TRUE)) install.packages("devtools")
+if (!requireNamespace("COBAIN", quietly=TRUE)) {
+    devtools::install_github("zreitz/COBAIN", 
+                             build_vignettes = F, # TRUE, # would be preferable but vignette seems broken?
+                             auth_token = "ghp_GEG...")
+}
+# To view the vignette
+# vignette("COBAIN", package = "COBAIN")
+
+library(COBAIN)
+```
+
+## Load libraries
+
+```{r libraries, message=FALSE}
+#| message: false
+#| warning: false
+library(tidyverse) # Libraries to load files and do data wrangling
+library(readxl)
+```
+
+## Set working directory
+
+```{r}
+# Assuming this script can be found nested in a project directory 
+if (interactive()) { # In Rstudio
+    whereami::whereami() %>% here::i_am()
+    wd <- here::here()
+} else { # When knitting
+    wd <- quarto::quarto_inspect()$dir
+}
+
+# Set working directory
+knitr::opts_knit$set(root.dir = normalizePath(wd))
+```
+
+## Load data
+
+### BGC summary info
+
+```{r}
+bgc_paper_overview <- read_xlsx("data/unprocessed/paper bgc info/ts1_detailed_bgc_annotations.xlsx")
+bgc_manual_anno <- read_xlsx("data/unprocessed/paper bgc info/ts2_select_bgc_gene_annotations.xlsx")
+
+bgc_paper_overview
+bgc_manual_anno
+```
+
+### Parsed antiSMASH files
+
+```{r}
+antismash_list <- read_rds("data/intermediate/THOR_antiSMASH_results_parsed.rds")
+
+# Extract just the BGC regions from the antiSMASH objects
+regions_list <- map(antismash_list, getRegions)
+```
+
+### Correlations within organisms
+
+```{r}
+cors_list <- read_rds("data/intermediate/all_correlations_within_genomes.rds")
+cors_list[c("loPk", "Pk", "delkecPk")] <- NULL # In the previous script I decided only to use the combined version
+```
+
+## Preparation - BGC refinement
+
+### Use boundaries from manual curation
+
+In the secmet paper supplementals table 2 lists all the manually curated BGC 
+boundaries. I will use those to check how well they match with the co-expression info.
+
+One challenge of matching the manually curated BGCs with the ones I generated is that
+the indexes and boundaries do not seem to match (close but not completely identical). 
+Based on a manual check of mine in 
+supplemental table 3 of the paper the gene identifiers do seem to match, so I will use this
+info to match manual annotations with the antiSMASH BGCs.
+
+```{r}
+# This will extract all the genes and associate the with the BGC region name
+get_genes_and_regions <- . %>% 
+    # names of region returns contained gene names
+    map(function(region) list(names(region))) %>% 
+    as_tibble() %>% 
+    pivot_longer(everything(), names_to = "Region", values_to = "gene_original") %>% 
+    unnest(gene_original)
+    
+anno_matching_table <- regions_list %>% 
+    map(get_genes_and_regions) %>% 
+    bind_rows(.id = "Organism") %>% 
+    mutate(gene = paste0(Organism, "_", gene_original))
+
+anno_matching_table
+
+# NOTE!!! These genes are found outside of BGC boundaries. I am not sure how to 
+#   add them to the COBAIN objects for so covenience I will leave them out for now.
+#   Hopefully, the genes contained in the BGC will have a good representative 
+#   expression that matches the missing genes.
+setdiff(bgc_manual_anno$gene, anno_matching_table$gene)
+```
+
+
+```{r}
+manual_anno_matching <- anno_matching_table %>% 
+    inner_join(bgc_manual_anno, by = join_by(gene)) %>% 
+    rename(org_name_full = organism) %>% 
+    rowwise() %>% 
+    mutate(contig = str_split_1(Region, "\\.aS") |> pluck(1)) %>% 
+    mutate(bgc_region = str_remove(Region, paste0(contig, "."))) %>% 
+    dplyr::rename(bgc_code = Region) %>% print()
+
+manual_anno_matching
+```
+
+```{r, eval=FALSE}
+# eval: false
+
+# For annotating BGCs later with the name from literature
+bgc_annotations <- manual_anno_matching %>% 
+    select(Organism, bgc_code, bgc) 
+
+write_tsv(bgc_annotations, "data/intermediate/bgc_annotations.tsv")
+```
+
+
+```{r}
+man_curt_bgc_overview <- manual_anno_matching %>% 
+    select(Organism, contig, bgc_region) %>% 
+    distinct() %>% 
+    # For a later step, where I match the co-expression seperated BGCs with these here
+    mutate(region_idx = str_split_1(bgc_region, "_") %>% pluck(2)) 
+
+### Show all manually curated BGC boundaries
+for (i_row in 1:nrow(man_curt_bgc_overview)) {
+    cur_bgc <- man_curt_bgc_overview[i_row,]
+    cors_name <- ifelse(cur_bgc$Organism == "Pk", "allPk", cur_bgc$Organism)
+    
+    cur_bgc_genes <- manual_anno_matching %>% 
+        filter(Organism == cur_bgc$Organism &&
+                   bgc_region == cur_bgc$bgc_region) %>% 
+        pull(gene_original)
+    
+    regions_list[[cur_bgc$Organism]][[cur_bgc$bgc_region]][cur_bgc_genes] %>% 
+        plotBGCCors(cors_list[[cors_name]], refined = T)
+    title(cur_bgc$Organism)
+}
+
+```
+
+So far I do not draw conclusions, I will investigate individual plot when I notice
+that those BGCs can be relevant for me. I'm trying not to spend too much time on 
+evaluating BGC boundaries for those I won't include in later analysis
+
+### Identify co-expressed and operonic loci
+
+```{r, eval=FALSE}
+# I need the superons in a later script, so I'm saving them seperately
+superons_save <- antismash_list %>% 
+    imap(function(antism_obj, org_name) {
+        # Expression data has pooled genotypes so different names
+        expr_org_name <- ifelse(org_name == "Pk", "allPk", org_name)
+        
+        # Find co-expressed regions
+        superons_i <- predictSuperons(antism_obj, cors_list[[expr_org_name]])
+        
+        superons_i
+    })
+
+write_rds(superons_save, "data/intermediate/superons_all_species_draft.rds")
+```
+
+
+```{r}
+# This code will detect which regions within a BGC are co-expressed
+coex_regions_list <- antismash_list %>% 
+    imap(function(antism_obj, org_name) {
+        # Expression data has pooled genotypes so different names
+        expr_org_name <- ifelse(org_name == "Pk", "allPk", org_name)
+        
+        # Find co-expressed regions
+        tmp_superons <- predictSuperons(antism_obj, cors_list[[expr_org_name]])
+        
+        # Change which genes are cosidered part of the BGC
+        coex_bgcs <- refineRegions(antism_obj, tmp_superons)
+        
+        coex_bgcs
+    })
+
+```
+
+```{r, eval=FALSE}
+### Practice for finding co-expressed parts of BGCs
+superons <- predictSuperons(antismash_list[["Bc"]], list(cors_list[["Bc"]], 
+                                                            cors_list[["Bc"]],
+                                                            cors_list[["Bc"]]))
+superons <- predictSuperons(antismash_list[["Pk"]], cors_list[["allPk"]])
+
+# BGC refinement
+coex_bgcs <- refineRegions(antismash_list[["Pk"]], superons)
+
+# Show all clusters selected based on co-expression
+plotBGCCors(coex_bgcs, cors_list[["allPk"]])
+
+
+### Practice for subsetting BGCs with names
+
+# Can I select genes of BGCs by name?
+#> yes
+bgcs[[1]][c("ctg1_253", "ctg1_255")] %>% names() 
+
+# Get the manually curated genes of a BGC
+genes_31 <- manual_anno_matching %>% 
+    rowwise() %>% 
+    filter(Organism == "Pk" && str_ends(bgc_code, "31")) %>% 
+    pull(gene_original)
+    
+# See if the manual selection shows
+#> Yes, but my list included all genes of the BGC
+regions_list[["Pk"]][[1]][[31]][genes_31] %>% 
+    plotBGCCors(cors_list[["allPk"]], refined = T)
+
+names(regions_list[["Pk"]][[1]])
+COBAIN:::..predictOperons()
+
+### COBAIN example of subsetting a BGC. This example subset the genes that were 
+###   already to be shown to be co-expressed, by what is found in a paper
+
+# Sorry genes, maybe someone will come back for you one day
+# new_bgc1 <- bgc1[1:7]
+# 
+# # Looks good!
+# plotBGCCors(new_bgc1, cors)
+```
+
+### Literature candidates
+
+I noticed that there are multiple BGCs that can be interesting based on literature.
+The summary in `bgc_paper_overview` gives a nice overview of things, especially 
+the BGCs that have a function based on literature listed are interesting for further 
+investigations.
+
+### Selection help: within BGC correlations
+
+I want to see which BGCs are valid for checking correlations to the genes of other 
+species. For this, I will require that there are some co-expressed genes in the 
+BGC (including the core genes). Otherwise correlating with this BGC will be meaningless 
+(we will split BGCs into co-expressed parts as otherwise correlating with the 
+entire BGC is indeed meaningless).
+Using the below script, I create a pdf that has a page for all BGCs, to check whether 
+there is co-expression found within them. Also, info about which genes were considered
+crucial for biosynthesis based on literature have been added on the side of the other plots.
+
+```{r, fig.width=7, fig.height=12, eval=FALSE}
+#| eval: false
+regions_list
+BGC_indices_df <- coex_regions_list %>% 
+    map(tabulateRegions) %>% 
+    bind_rows(.id = "Organism") %>% 
+    rowwise() %>% 
+    mutate(idx = str_split_1(Region, "_") |> pluck(2) |> str_remove("[:alpha:]+$"))
+
+BGC_indices <- BGC_indices_df %>%
+    select(Organism, idx) %>% 
+    distinct()
+
+pdfs_dir <- "figures/within_bgc_cors/"
+
+### Show all manually curated BGC boundaries
+for (i_row in 1:nrow(BGC_indices)) {
+    # Get the info on an individual region
+    cur_bgc <- BGC_indices[i_row,]
+    cors_name <- ifelse(cur_bgc$Organism == "Pk", "allPk", cur_bgc$Organism)
+    bgc_idx <- cur_bgc$idx
+    
+    # check into how many pieces the original BGC region has been split
+    split_region_selected <- BGC_indices_df %>% 
+        filter(idx == bgc_idx && Organism == cur_bgc$Organism) %>% 
+        pull(Region)
+    
+    # Find whether there is manual annotation for this BGC
+    anno_row <- man_curt_bgc_overview %>% 
+        filter(region_idx == bgc_idx && Organism == cur_bgc$Organism) 
+    
+    # Do we need to expand the plotting area for the manually annotated version?
+    n_cols <- ifelse(nrow(anno_row) > 0, 2, 1)
+    
+    n_rows <- length(split_region_selected)
+    
+    # pad BGC number with 0 so the pdf merge software will find a better order
+    idx_as_name <- bgc_idx %>% 
+        str_sub(start = 3) %>% 
+        {ifelse(nchar(.) == 1, paste0("0", .), .)} %>% 
+        {paste0(str_sub(bgc_idx, end = 2), .)}
+        
+    pdf(paste0(pdfs_dir, cur_bgc$Organism, "_", idx_as_name, ".pdf"), 
+        width = 4*n_cols, height = 4*n_rows)
+
+    # Two column, One column for the BGCs split by co-expression (row number matches), 
+    #   one for the manually annotated BGC genes
+    old_par <- par(mfcol=c(n_rows, n_cols))
+    
+    # Plot all of subclusters into which a BGC has been split
+    coex_regions_list[[cur_bgc$Organism]][split_region_selected] %>% 
+        plotBGCCors(cors_list[[cors_name]])
+    title(cur_bgc$Organism)
+    
+    # Plot the manually annotated version if there is one
+    if (nrow(anno_row) > 0) {
+        cur_bgc_genes <- manual_anno_matching %>% 
+            filter(Organism == cur_bgc$Organism &&
+                       bgc_region == anno_row$bgc_region) %>% 
+            pull(gene_original)
+        
+        regions_list[[cur_bgc$Organism]][[anno_row$bgc_region]][cur_bgc_genes] %>% 
+            plotBGCCors(cors_list[[cors_name]], refined = T)
+        title(cur_bgc$Organism)
+    }
+    
+    par(old_par)
+    
+    dev.off()
+}
+
+# Helper function to combine PDFs, requires installation of the pdf toolkit on the
+#   local windows system
+# combine_pdfs <- function(output_pdf_name, pdfs_dir = pdfs_dir) {
+#       cmd <- paste0("pdftk ", pdfs_dir, "/*pdf cat output ", output_pdf_name)
+#       system(cmd)
+# }
+# 
+# combine_pdfs("000_combined_all_within_BGC_correlations.pdf")
+## Instead I ran this in the terminal at the correct folder: 
+# $ pdftk *pdf cat output 0_combined_all_within_BGC_correlations.pdf
+
+```
+
+```{r, eval=FALSE}
+#| eval: false
+# To add a column that indicates what is manually curated, and therefore has extra info like function
+man_cur_indication <- man_curt_bgc_overview %>% 
+    mutate(manual_curated = "yes") %>% 
+    select(-contig, -bgc_region) %>% 
+    rename(idx = region_idx)
+
+# To see which BGCs are not part of the within BGC co-expression pdf due to low expression
+low_expression_indication <- BGC_indices_df %>% 
+    select(Organism, idx) %>% 
+    mutate(low_expression = "no") %>% 
+    distinct()
+
+# Create a file that is a table of all BGCs so I can you the PDF to decide which
+#   are useable
+BGC_selection_table_draft <- regions_list %>% 
+    map(tabulateRegions) %>% 
+    bind_rows(.id = "Organism") %>% 
+    rowwise() %>% 
+    mutate(idx = str_split_1(Region, "_") |> pluck(2)) %>% 
+    mutate(Include = "") %>% 
+    left_join(man_cur_indication) %>% 
+    left_join(low_expression_indication) %>% 
+    mutate(low_expression = ifelse(is.na(low_expression), "yes", NA))
+    
+
+write_tsv(BGC_selection_table_draft, "data/output/BGC_intersp_cor_inclusion_list.tsv",
+          na = "")
+```
+
+## Refine BGCs
+
+Based on co-expression within the BGCs I have made a selection on which should
+BGCs should be included and which of their genes should be used to calculate 
+correlations to other BGCs.
+
+### Load manual selection data
+
+```{r}
+selection_df <- read_xlsx("data/output/BGC_intersp_cor_inclusion_list.xlsx") %>% 
+    rowwise() %>% 
+    # How can excel mess up indices so badly? create fresh ones
+    mutate(idx = str_split_1(Region, "_") |> pluck(2))
+
+selection_df
+
+selection_df %>% 
+    select(Include, genes_to_select) %>% 
+    distinct() %>% 
+    drop_na() %>% 
+    rowwise() %>% 
+    mutate(genes_to_select = genes_to_select %>% str_split_1(" ") %>% pluck(1)) %>% 
+    pull(genes_to_select) %>% 
+    unique() 
+```
+
+### Make selection
+
+```{r}
+# helper function
+
+# subset a correlation matrix based on gene names
+get_cors <- function(genes, organism, correlations_list = cors_list, safe = FALSE) {
+    org_name <- ifelse(cur_organism == "Pk", "allPk", organism)
+
+    # Stop if there are any genes that cannot be found
+    if (safe)  {
+        if (!any(genes %in% row.names(correlations_list[[org_name]]))) {
+            stop("gene names not found")
+        }
+    } else {
+        # in this case if some genes are not found we simply don't search for their 
+        #   their correlations
+        # Low expression filtering removed some genes that will be found in BGCs
+        genes <- genes[genes %in% row.names(correlations_list[[org_name]])]
+    }
+    
+    correlations_list[[org_name]][genes, genes]
+}
+
+#' Get correlation of one gene (or more) with multiple others
+#' 
+#' @param query A gene name or a vector of gene names.
+#' @param target A vector of gene names that the query should be correlated with
+#' 
+#' @return returns a named vector that contains correlations of the query with 
+#' each target gene. If multiple queries the return will be a list of equal lenght
+#' to the query vector
+query_target_cors <- function(query, 
+                              target, 
+                              organism, 
+                              correlations_list = cors_list,
+                              simplify = TRUE) {
+     genes_set <- c(query, target) %>% unique()
+     
+     cors_matrix <- get_cors(genes_set, 
+                             organism = organism, 
+                             correlations_list = correlations_list)
+     
+     final_cors <- set_names(query) %>% # vector will get names identical to vector elements
+         # Find correlating genes for each query gene, this will yield list with 
+         #   an element for each query genes. inside the list is a named vector 
+         #   with all desired correlation values
+         map(function(query_gene) {
+            cors_matrix[query_gene, -which(colnames(cors_matrix) == query_gene)]
+         })
+     
+     if (simplify) {
+         if (length(final_cors) == 1) final_cors <- flatten_dbl(final_cors)
+     }
+     
+     return(final_cors)
+}
+
+
+```
+
+
+```{r}
+final_bgcs <- coex_regions_list
+
+# Iterate over each original BGC region
+for (i in seq(nrow(selection_df))) {
+    # Get selection info and other info for the current BGC region
+    cur_metadata <- selection_df[i,]
+    
+    # Skip if all genes are to low expression (BGC will not even be in coexpressed region list)
+    if (!is.na(cur_metadata$low_expression)){
+        if (cur_metadata$low_expression == "yes") next
+    }
+    
+    cur_organism <- cur_metadata$Organism
+    cur_idx <- cur_metadata$idx
+    
+    # Get names of BGC subregions that were split from the original region
+    all_BGCnames_organims <- final_bgcs[[cur_organism]] %>% names()
+    bgc_subregions_names <- str_subset(all_BGCnames_organims, paste0("_", cur_idx, "(?!\\d)"))
+    
+    # Drop the BGC subregions if none were selected
+    drop_current <- cur_metadata$Include == "no"
+    if (drop_current) {
+        final_bgcs[[cur_organism]][bgc_subregions_names] <- NULL
+        next
+    }
+    
+    # Clearly, this BGC contains at least a part that should be included. Using
+    #   the first word in the genes_to_select column we can know which subclusters and 
+    #   genes should be kept.
+    cur_action_full <- cur_metadata$genes_to_select
+    cur_action <- cur_action_full %>% str_split_1(" ") %>% pluck(1)
+    
+    # For some BGC boundary selection actions I may need to know which genes
+    #   were originally in the BGC in the first place
+    cur_bgc_genes <- final_bgcs[[cur_organism]][bgc_subregions_names] %>% 
+        map(~ names(.x)) %>% 
+        unlist() %>% 
+        unname()
+        
+    
+    # Easiest case, there is only a single cluster and we want to include it completely
+    if (cur_action == "coexpressed") {
+        # Leave the BGC with the current index as it is
+        next
+        
+    } else if (cur_action == "groups_sep") {
+        # Get the letter for sub-clusters that have been selected
+        subclust_sel <- cur_action_full %>% 
+            str_remove(cur_action) %>% 
+            str_trim() %>% 
+            str_split_1(" ")
+        
+        # Final letter of the subcluster name is the one I use for making the selection
+        which_sel <- bgc_subregions_names %>% 
+            str_sub(start = -1) %>% 
+            {. %in% subclust_sel}
+            
+        # Which BGC subregions will we not keep
+        drop_bgcs <- bgc_subregions_names[!which_sel]
+        
+        # Remove the ones not kept
+        final_bgcs[[cur_organism]][drop_bgcs] <- NULL
+        
+    } else if (cur_action == "curated") {
+        # Get genes that were the curated crucial members of this BGC
+        curated_bgc_genes <- manual_anno_matching %>% 
+            mutate(bgc_idx = bgc_region |> str_remove("aSRegion_")) %>% 
+            filter(Organism == cur_organism &&
+                       bgc_idx == cur_idx) %>% 
+            pull(gene_original)
+        
+        
+        # For troubleshooting, the bgc_genes have been filtered for low expression, 
+        #   so some of the curated genes may have been removed
+        # cat(bgc_subregions_names)
+        # if (!all(curated_bgc_genes %in% cur_bgc_genes)) 
+        # stop(paste0("Curated genes are not in cluster: ", 
+                    # paste0(curated_bgc_genes[!curated_bgc_genes %in% cur_bgc_genes], collapse = ", ")))
+        
+        # only genes that passed filtering should be used
+        curated_bgc_genes <- curated_bgc_genes[curated_bgc_genes %in% cur_bgc_genes]
+        
+        if (length(bgc_subregions_names) > 1) {
+            # I've decided to combine the split core gene clusters to have then as
+            #   a single cluster based on manually curated boundaries
+            final_bgcs[[cur_organism]] <- remergeBGCs(final_bgcs[[cur_organism]], 
+                                                      to_merge = bgc_subregions_names)
+            # The name after combination will be different
+            new_region_name <-  paste0("BGC_", 
+                                       cur_idx, 
+                                       paste0(str_sub(bgc_subregions_names, start = -1), 
+                                              collapse = ""))
+            
+            # some 
+            
+            # Refine BGC to curated genes
+            final_bgcs[[cur_organism]][[new_region_name]] <- final_bgcs[[cur_organism]][[new_region_name]][curated_bgc_genes]
+            
+        } else if (length(bgc_subregions_names) == 1){
+            final_bgcs[[cur_organism]][[bgc_subregions_names]] <-
+                final_bgcs[[cur_organism]][[bgc_subregions_names]][curated_bgc_genes]
+            
+        } else {
+            stop("There should be 1 or more regions")
+        }
+        
+        
+    } else if (cur_action == "combine") {
+        # Get the letter for sub-clusters that have been selected
+        subclust_sel <- cur_action_full %>% 
+            str_remove(cur_action) %>% 
+            str_trim() %>% 
+            str_split_1(" ")
+        
+        # Final letter of the subcluster name is the one I use for making the selection
+        which_sel <- bgc_subregions_names %>% 
+            str_sub(start = -1) %>% 
+            {. %in% subclust_sel}
+        
+        # Which BGC subregions will we not keep
+        drop_bgcs <- bgc_subregions_names[!which_sel]
+        keep_bgcs <- bgc_subregions_names[which_sel]
+        
+        # Remove the ones not kept
+        final_bgcs[[cur_organism]][drop_bgcs] <- NULL
+        
+        # Combine the ones I aimed to combine
+        final_bgcs[[cur_organism]] <- remergeBGCs(final_bgcs[[cur_organism]], 
+                                                  to_merge = keep_bgcs)
+        
+        
+    } else if (cur_action == "manual") {
+        
+        if (cur_organism == "Fj" && all(bgc_subregions_names == c("BGC_1.27a","BGC_1.27b","BGC_1.27c"))) {
+            
+            # Keep only genes that correlate strongly with this one
+            core_gene <- "ctg1_4428"
+            
+            # They were split, but I want to replace them all
+            # Remove the ones not kept
+            final_bgcs[[cur_organism]][c("BGC_1.27a","BGC_1.27b","BGC_1.27c")] <- NULL
+            
+            # Replace with the original region
+            final_bgcs[[cur_organism]][["BGC_1.27"]] <- regions_list[[cur_organism]][["aSRegion_1.27"]]
+            final_bgcs[["Fj"]][["BGC_1.27"]]@id <- "BGC_1.27"
+            original_genes_27 <- names(final_bgcs[[cur_organism]][["BGC_1.27"]])
+            
+            
+            # get genes correlating with core gene
+            cor_with_core <- query_target_cors(query = core_gene, target = original_genes_27, organism = cur_organism)
+            cor_with_core <- cor_with_core[cor_with_core > 0.7]
+            names_cor_genes <- c(names(cor_with_core), core_gene)
+            
+            final_bgcs[[cur_organism]][["BGC_1.27"]] <- final_bgcs[[cur_organism]][["BGC_1.27"]][names_cor_genes]
+        }
+        
+        
+        print(cur_organism)
+        print(bgc_subregions_names)
+        print(cur_action_full)
+        
+    } else {
+        # Code to be executed when cur_action is none of the listed values,
+        #   this should never occur
+        stop("Invalid cur_action\n")
+    }
+    
+}
+
+plotBGCCors(final_bgcs[["Fj"]][["BGC_1.27"]], 
+            cors_list[["Fj"]], refined = T)
+```
+
+### visualize co-expression of selection
+
+```{r}
+final_BGC_indices_df <- final_bgcs %>% 
+    map(tabulateRegions) %>% 
+    bind_rows(.id = "Organism") %>% 
+    rowwise() %>% 
+    mutate(idx = str_split_1(Region, "_") |> pluck(2) |> str_remove("[:alpha:]+$"))
+
+final_BGC_indices <- final_BGC_indices_df %>%
+    select(Organism, idx) %>% 
+    distinct()
+```
+
+
+```{r, eval=FALSE}
+#| eval: false
+
+final_pdfs_dir <- "figures/within_final_bgc_cors/"
+
+### Show all manually curated BGC boundaries
+for (i_row in 1:nrow(final_BGC_indices)) {
+    # Get the info on an individual region
+    cur_bgc <- final_BGC_indices[i_row,]
+    cors_name <- ifelse(cur_bgc$Organism == "Pk", "allPk", cur_bgc$Organism)
+    bgc_idx <- cur_bgc$idx
+    
+    # check into how many pieces the original BGC region has been split
+    split_region_selected <- final_BGC_indices_df %>% 
+        filter(idx == bgc_idx && Organism == cur_bgc$Organism) %>% 
+        pull(Region)
+    
+    # Find whether there is manual annotation for this BGC
+    anno_row <- man_curt_bgc_overview %>% 
+        filter(region_idx == bgc_idx && Organism == cur_bgc$Organism) 
+    
+    # Do we need to expand the plotting area for the manually annotated version?
+    n_cols <- ifelse(nrow(anno_row) > 0, 2, 1)
+    
+    n_rows <- length(split_region_selected)
+    
+    # pad BGC number with 0 so the pdf merge software will find a better order
+    idx_as_name <- bgc_idx %>% 
+        str_sub(start = 3) %>% 
+        {ifelse(nchar(.) == 1, paste0("0", .), .)} %>% 
+        {paste0(str_sub(bgc_idx, end = 2), .)}
+        
+    pdf(paste0(final_pdfs_dir, cur_bgc$Organism, "_", idx_as_name, ".pdf"), 
+        width = 4*n_cols, height = 4*n_rows)
+
+    # Two column, One column for the BGCs split by co-expression (row number matches), 
+    #   one for the manually annotated BGC genes
+    old_par <- par(mfcol=c(n_rows, n_cols))
+    
+    # Plot all of subclusters into which a BGC has been split
+    final_bgcs[[cur_bgc$Organism]][split_region_selected] %>% 
+        plotBGCCors(cors_list[[cors_name]], refined = T)
+    title(cur_bgc$Organism)
+    
+    # Plot the manually annotated version if there is one
+    if (nrow(anno_row) > 0) {
+        cur_bgc_genes <- manual_anno_matching %>% 
+            filter(Organism == cur_bgc$Organism &&
+                       bgc_region == anno_row$bgc_region) %>% 
+            pull(gene_original)
+        
+        regions_list[[cur_bgc$Organism]][[anno_row$bgc_region]][cur_bgc_genes] %>% 
+            plotBGCCors(cors_list[[cors_name]], refined = T)
+        title(cur_bgc$Organism)
+    }
+    
+    par(old_par)
+    
+    dev.off()
+}
+
+# Helper function to combine PDFs, requires installation of the pdf toolkit on the
+#   local windows system
+# combine_pdfs <- function(output_pdf_name, pdfs_dir = pdfs_dir) {
+#       cmd <- paste0("pdftk ", pdfs_dir, "/*pdf cat output ", output_pdf_name)
+#       system(cmd)
+# }
+# 
+# combine_pdfs("000_combined_all_within_final_BGC_correlations.pdf")
+## Instead I ran this in the terminal at the correct folder: 
+# $ pdftk *pdf cat output 0_combined_all_within_BGC_correlations.pdf
+```
+
+### Save the final BGCs
+
+```{r, eval=FALSE}
+#| eval: false
+write_rds(final_bgcs, "data/intermediate/BGCs_refined_boundaries.rds")
+```
+
+## Session Info
+
+```{r}
+sessionInfo()
+```

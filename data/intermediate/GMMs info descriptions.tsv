@@ -1,0 +1,747 @@
+Taxon	Module	Taxon_short	Description	mod_info
+Anaerobutyricum_soehngenii	MF0061	Ana_soe	glycerol degradation II	Ana_soe-MF0061-glycerol degradation II
+Anaerobutyricum_soehngenii	MF0060	Ana_soe	glycerol degradation I	Ana_soe-MF0060-glycerol degradation I
+Anaerobutyricum_soehngenii	MF0104	Ana_soe	lactate consumption III (lctABCDEF, Curated)	Ana_soe-MF0104-lactate consumption III (lctABCDEF, Curated)
+Anaerobutyricum_soehngenii	MF0028	Ana_soe	aspartate degradation I	Ana_soe-MF0028-aspartate degradation I
+Anaerobutyricum_soehngenii	MF0102	Ana_soe	sulfate reduction (dissimilatory)	Ana_soe-MF0102-sulfate reduction (dissimilatory)
+Anaerobutyricum_soehngenii	MF0026	Ana_soe	tyrosine degradation I	Ana_soe-MF0026-tyrosine degradation I
+Anaerobutyricum_soehngenii	MF0067	Ana_soe	glycolysis (preparatory phase)	Ana_soe-MF0067-glycolysis (preparatory phase)
+Anaerobutyricum_soehngenii	MF0068	Ana_soe	glycolysis (pay-off phase)	Ana_soe-MF0068-glycolysis (pay-off phase)
+Anaerobutyricum_soehngenii	MF0065	Ana_soe	Bifidobacterium shunt	Ana_soe-MF0065-Bifidobacterium shunt
+Anaerobutyricum_soehngenii	MF00025	Ana_soe	Tyrosine biosynthesis (chorismate to tyrosine)	Ana_soe-MF00025-Tyrosine biosynthesis (chorismate to tyrosine)
+Anaerobutyricum_soehngenii	MF00026	Ana_soe	Histidine biosynthesis (PRPP to histidine)	Ana_soe-MF00026-Histidine biosynthesis (PRPP to histidine)
+Anaerobutyricum_soehngenii	MF0018	Ana_soe	mannose degradation	Ana_soe-MF0018-mannose degradation
+Anaerobutyricum_soehngenii	MF00021	Ana_soe	Cysteine biosynthesis (serine to cysteine)	Ana_soe-MF00021-Cysteine biosynthesis (serine to cysteine)
+Anaerobutyricum_soehngenii	MF00020	Ana_soe	Serine biosynthesis (glycerate-3P to serine)	Ana_soe-MF00020-Serine biosynthesis (glycerate-3P to serine)
+Anaerobutyricum_soehngenii	MF0074	Ana_soe	pyruvate:formate lyase	Ana_soe-MF0074-pyruvate:formate lyase
+Anaerobutyricum_soehngenii	MF0073	Ana_soe	pyruvate:ferredoxin oxidoreductase	Ana_soe-MF0073-pyruvate:ferredoxin oxidoreductase
+Anaerobutyricum_soehngenii	MGB044	Ana_soe	Acetate synthesis II	Ana_soe-MGB044-Acetate synthesis II
+Anaerobutyricum_soehngenii	MF0071	Ana_soe	pentose phosphate pathway (non-oxidative branch)	Ana_soe-MF0071-pentose phosphate pathway (non-oxidative branch)
+Anaerobutyricum_soehngenii	MGB045	Ana_soe	Acetate synthesis III	Ana_soe-MGB045-Acetate synthesis III
+Anaerobutyricum_soehngenii	MF0038	Ana_soe	methionine degradation I	Ana_soe-MF0038-methionine degradation I
+Anaerobutyricum_soehngenii	MF00609	Ana_soe	Cysteine biosynthesis  (methionine to cysteine)	Ana_soe-MF00609-Cysteine biosynthesis  (methionine to cysteine)
+Anaerobutyricum_soehngenii	MF0078	Ana_soe	lactaldehyde degradation	Ana_soe-MF0078-lactaldehyde degradation
+Anaerobutyricum_soehngenii	MF00526	Ana_soe	Lysine biosynthesis (DAP dehydrogenase pathway/ aspartate to lysine)	Ana_soe-MF00526-Lysine biosynthesis (DAP dehydrogenase pathway/ aspartate to lysine)
+Anaerobutyricum_soehngenii	MF0033	Ana_soe	alanine degradation I	Ana_soe-MF0033-alanine degradation I
+Anaerobutyricum_soehngenii	MF00527	Ana_soe	Lysine biosynthesis (DAP aminotransferase pathway/ aspartate to lysine)	Ana_soe-MF00527-Lysine biosynthesis (DAP aminotransferase pathway/ aspartate to lysine)
+Anaerobutyricum_soehngenii	MF00018	Ana_soe	Threonine biosynthesis (aspartate to homoserine to threonine)	Ana_soe-MF00018-Threonine biosynthesis (aspartate to homoserine to threonine)
+Anaerobutyricum_soehngenii	MF00019	Ana_soe	Valine or isoleucine biosynthesis (pyruvate to valine or 2-oxobutanoate to isoleucine)	Ana_soe-MF00019-Valine or isoleucine biosynthesis (pyruvate to valine or 2-oxobutanoate to isoleucine)
+Anaerobutyricum_soehngenii	MF00016	Ana_soe	Lysine biosynthesis (succinyl-DAP pathway/aspartate to lysine)	Ana_soe-MF00016-Lysine biosynthesis (succinyl-DAP pathway/aspartate to lysine)
+Anaerobutyricum_soehngenii	MF00017	Ana_soe	Methionine biosynthesis (apartate to homoserine to methionine)	Ana_soe-MF00017-Methionine biosynthesis (apartate to homoserine to methionine)
+Anaerobutyricum_soehngenii	MF0108	Ana_soe	propionate production IV (1,2-PD)	Ana_soe-MF0108-propionate production IV (1,2-PD)
+Anaerobutyricum_soehngenii	MF00015	Ana_soe	Proline biosynthesis (glutamate to proline)	Ana_soe-MF00015-Proline biosynthesis (glutamate to proline)
+Anaerobutyricum_soehngenii	MF0106	Ana_soe	1,2 propnaediol production I (lactaldehyde, curated)	Ana_soe-MF0106-1,2 propnaediol production I (lactaldehyde, curated)
+Anaerobutyricum_soehngenii	MF0107	Ana_soe	1,2 propnaediol production I (Hydroxyacetone, curated)	Ana_soe-MF0107-1,2 propnaediol production I (Hydroxyacetone, curated)
+Anaerobutyricum_soehngenii	MF00570	Ana_soe	Isoleucine biosynthesis (threonine to 2-oxobutanoate to isoleucine)	Ana_soe-MF00570-Isoleucine biosynthesis (threonine to 2-oxobutanoate to isoleucine)
+Anaerobutyricum_soehngenii	MF0049	Ana_soe	threonine degradation I	Ana_soe-MF0049-threonine degradation I
+Anaerobutyricum_soehngenii	MF0047	Ana_soe	glutamine degradation II	Ana_soe-MF0047-glutamine degradation II
+Anaerobutyricum_soehngenii	MF0048	Ana_soe	serine degradation	Ana_soe-MF0048-serine degradation
+Anaerobutyricum_soehngenii	MF0045	Ana_soe	cysteine degradation II	Ana_soe-MF0045-cysteine degradation II
+Anaerobutyricum_soehngenii	MF0002	Ana_soe	fructan degradation (curated, FOS)	Ana_soe-MF0002-fructan degradation (curated, FOS)
+Anaerobutyricum_soehngenii	MF0087	Ana_soe	acetyl-CoA to crotonyl-CoA	Ana_soe-MF0087-acetyl-CoA to crotonyl-CoA
+Anaerobutyricum_soehngenii	MF00525	Ana_soe	Lysine biosynthesis (acetyl-DAP pathway/ aspartate to lysine)	Ana_soe-MF00525-Lysine biosynthesis (acetyl-DAP pathway/ aspartate to lysine)
+Anaerobutyricum_soehngenii	MF00844	Ana_soe	Arginine biosynthesis (ornithine to arginine)	Ana_soe-MF00844-Arginine biosynthesis (ornithine to arginine)
+Anaerobutyricum_soehngenii	MF0050	Ana_soe	threonine degradation II	Ana_soe-MF0050-threonine degradation II
+Anaerobutyricum_soehngenii	MF0092	Ana_soe	lactate production	Ana_soe-MF0092-lactate production
+Anaerobutyricum_soehngenii	MF0017	Ana_soe	galactose degradation	Ana_soe-MF0017-galactose degradation
+Anaerobutyricum_soehngenii	MF0014	Ana_soe	arabinose degradation	Ana_soe-MF0014-arabinose degradation
+Anaerobutyricum_soehngenii	MF0015	Ana_soe	fructose degradation	Ana_soe-MF0015-fructose degradation
+Anaerobutyricum_soehngenii	MF0013	Ana_soe	allose degradation	Ana_soe-MF0013-allose degradation
+Anaerobutyricum_soehngenii	MF0010	Ana_soe	sucrose degradation I	Ana_soe-MF0010-sucrose degradation I
+Anaerobutyricum_soehngenii	MF0054	Ana_soe	arginine degradation IV	Ana_soe-MF0054-arginine degradation IV
+Anaerobutyricum_soehngenii	MF0011	Ana_soe	sucrose degradation II	Ana_soe-MF0011-sucrose degradation II
+Anaerobutyricum_soehngenii	MF0055	Ana_soe	arginine degradation V	Ana_soe-MF0055-arginine degradation V
+Anaerobutyricum_soehngenii	MF00075	Ana_soe	acetate to acetyl-CoA II	Ana_soe-MF00075-acetate to acetyl-CoA II
+Akkermansia_muciniphila	MF0063	Akk_muc	glyoxylate bypass	Akk_muc-MF0063-glyoxylate bypass
+Akkermansia_muciniphila	MF0104	Akk_muc	lactate consumption III (lctABCDEF, Curated)	Akk_muc-MF0104-lactate consumption III (lctABCDEF, Curated)
+Akkermansia_muciniphila	MF0028	Akk_muc	aspartate degradation I	Akk_muc-MF0028-aspartate degradation I
+Akkermansia_muciniphila	MF0025	Akk_muc	tryptophan degradation	Akk_muc-MF0025-tryptophan degradation
+Akkermansia_muciniphila	MF0026	Akk_muc	tyrosine degradation I	Akk_muc-MF0026-tyrosine degradation I
+Akkermansia_muciniphila	MF0103	Akk_muc	mucin degradation	Akk_muc-MF0103-mucin degradation
+Akkermansia_muciniphila	MF0067	Akk_muc	glycolysis (preparatory phase)	Akk_muc-MF0067-glycolysis (preparatory phase)
+Akkermansia_muciniphila	MF0068	Akk_muc	glycolysis (pay-off phase)	Akk_muc-MF0068-glycolysis (pay-off phase)
+Akkermansia_muciniphila	MF00025	Akk_muc	Tyrosine biosynthesis (chorismate to tyrosine)	Akk_muc-MF00025-Tyrosine biosynthesis (chorismate to tyrosine)
+Akkermansia_muciniphila	MF00026	Akk_muc	Histidine biosynthesis (PRPP to histidine)	Akk_muc-MF00026-Histidine biosynthesis (PRPP to histidine)
+Akkermansia_muciniphila	MF0018	Akk_muc	mannose degradation	Akk_muc-MF0018-mannose degradation
+Akkermansia_muciniphila	MF00023	Akk_muc	Tryptophan biosynthesis (chorismate to tryptophan I)	Akk_muc-MF00023-Tryptophan biosynthesis (chorismate to tryptophan I)
+Akkermansia_muciniphila	MF00021	Akk_muc	Cysteine biosynthesis (serine to cysteine)	Akk_muc-MF00021-Cysteine biosynthesis (serine to cysteine)
+Akkermansia_muciniphila	MF0074	Akk_muc	pyruvate:formate lyase	Akk_muc-MF0074-pyruvate:formate lyase
+Akkermansia_muciniphila	MF0031	Akk_muc	glutamate degradation II	Akk_muc-MF0031-glutamate degradation II
+Akkermansia_muciniphila	MF0072	Akk_muc	pyruvate dehydrogenase complex	Akk_muc-MF0072-pyruvate dehydrogenase complex
+Akkermansia_muciniphila	MF0073	Akk_muc	pyruvate:ferredoxin oxidoreductase	Akk_muc-MF0073-pyruvate:ferredoxin oxidoreductase
+Akkermansia_muciniphila	MGB044	Akk_muc	Acetate synthesis II	Akk_muc-MGB044-Acetate synthesis II
+Akkermansia_muciniphila	MF0071	Akk_muc	pentose phosphate pathway (non-oxidative branch)	Akk_muc-MF0071-pentose phosphate pathway (non-oxidative branch)
+Akkermansia_muciniphila	MGB045	Akk_muc	Acetate synthesis III	Akk_muc-MGB045-Acetate synthesis III
+Akkermansia_muciniphila	MF0038	Akk_muc	methionine degradation I	Akk_muc-MF0038-methionine degradation I
+Akkermansia_muciniphila	MF0035	Akk_muc	glycine degradation	Akk_muc-MF0035-glycine degradation
+Akkermansia_muciniphila	MF00526	Akk_muc	Lysine biosynthesis (DAP dehydrogenase pathway/ aspartate to lysine)	Akk_muc-MF00526-Lysine biosynthesis (DAP dehydrogenase pathway/ aspartate to lysine)
+Akkermansia_muciniphila	MF00845	Akk_muc	Arginine biosynthesis (glutamate to acetylcitrulline to arginine)	Akk_muc-MF00845-Arginine biosynthesis (glutamate to acetylcitrulline to arginine)
+Akkermansia_muciniphila	MF0033	Akk_muc	alanine degradation I	Akk_muc-MF0033-alanine degradation I
+Akkermansia_muciniphila	MF00527	Akk_muc	Lysine biosynthesis (DAP aminotransferase pathway/ aspartate to lysine)	Akk_muc-MF00527-Lysine biosynthesis (DAP aminotransferase pathway/ aspartate to lysine)
+Akkermansia_muciniphila	MF00018	Akk_muc	Threonine biosynthesis (aspartate to homoserine to threonine)	Akk_muc-MF00018-Threonine biosynthesis (aspartate to homoserine to threonine)
+Akkermansia_muciniphila	MF00019	Akk_muc	Valine or isoleucine biosynthesis (pyruvate to valine or 2-oxobutanoate to isoleucine)	Akk_muc-MF00019-Valine or isoleucine biosynthesis (pyruvate to valine or 2-oxobutanoate to isoleucine)
+Akkermansia_muciniphila	MF00016	Akk_muc	Lysine biosynthesis (succinyl-DAP pathway/aspartate to lysine)	Akk_muc-MF00016-Lysine biosynthesis (succinyl-DAP pathway/aspartate to lysine)
+Akkermansia_muciniphila	MF00017	Akk_muc	Methionine biosynthesis (apartate to homoserine to methionine)	Akk_muc-MF00017-Methionine biosynthesis (apartate to homoserine to methionine)
+Akkermansia_muciniphila	MF00015	Akk_muc	Proline biosynthesis (glutamate to proline)	Akk_muc-MF00015-Proline biosynthesis (glutamate to proline)
+Akkermansia_muciniphila	MF00570	Akk_muc	Isoleucine biosynthesis (threonine to 2-oxobutanoate to isoleucine)	Akk_muc-MF00570-Isoleucine biosynthesis (threonine to 2-oxobutanoate to isoleucine)
+Akkermansia_muciniphila	MF0040	Akk_muc	proline degradation	Akk_muc-MF0040-proline degradation
+Akkermansia_muciniphila	MF0005	Akk_muc	starch degradation	Akk_muc-MF0005-starch degradation
+Akkermansia_muciniphila	MF0049	Akk_muc	threonine degradation I	Akk_muc-MF0049-threonine degradation I
+Akkermansia_muciniphila	MF0006	Akk_muc	lactose degradation	Akk_muc-MF0006-lactose degradation
+Akkermansia_muciniphila	MF0047	Akk_muc	glutamine degradation II	Akk_muc-MF0047-glutamine degradation II
+Akkermansia_muciniphila	MF0048	Akk_muc	serine degradation	Akk_muc-MF0048-serine degradation
+Akkermansia_muciniphila	MF0045	Akk_muc	cysteine degradation II	Akk_muc-MF0045-cysteine degradation II
+Akkermansia_muciniphila	MF0046	Akk_muc	glutamine degradation I	Akk_muc-MF0046-glutamine degradation I
+Akkermansia_muciniphila	MF0044	Akk_muc	cysteine degradation I	Akk_muc-MF0044-cysteine degradation I
+Akkermansia_muciniphila	MF00525	Akk_muc	Lysine biosynthesis (acetyl-DAP pathway/ aspartate to lysine)	Akk_muc-MF00525-Lysine biosynthesis (acetyl-DAP pathway/ aspartate to lysine)
+Akkermansia_muciniphila	MF00844	Akk_muc	Arginine biosynthesis (ornithine to arginine)	Akk_muc-MF00844-Arginine biosynthesis (ornithine to arginine)
+Akkermansia_muciniphila	MF0096	Akk_muc	succinate production	Akk_muc-MF0096-succinate production
+Akkermansia_muciniphila	MF0050	Akk_muc	threonine degradation II	Akk_muc-MF0050-threonine degradation II
+Akkermansia_muciniphila	MF0051	Akk_muc	arginine degradation I	Akk_muc-MF0051-arginine degradation I
+Akkermansia_muciniphila	MF0095	Akk_muc	propionate production III (fromGBMs)	Akk_muc-MF0095-propionate production III (fromGBMs)
+Akkermansia_muciniphila	MF0092	Akk_muc	lactate production	Akk_muc-MF0092-lactate production
+Akkermansia_muciniphila	MF0016	Akk_muc	fucose degradation	Akk_muc-MF0016-fucose degradation
+Akkermansia_muciniphila	MF0017	Akk_muc	galactose degradation	Akk_muc-MF0017-galactose degradation
+Akkermansia_muciniphila	MF0010	Akk_muc	sucrose degradation I	Akk_muc-MF0010-sucrose degradation I
+Akkermansia_muciniphila	MF0054	Akk_muc	arginine degradation IV	Akk_muc-MF0054-arginine degradation IV
+Akkermansia_muciniphila	MF0011	Akk_muc	sucrose degradation II	Akk_muc-MF0011-sucrose degradation II
+Akkermansia_muciniphila	MF0009	Akk_muc	melibiose degradation	Akk_muc-MF0009-melibiose degradation
+Akkermansia_muciniphila	MF00075	Akk_muc	acetate to acetyl-CoA II	Akk_muc-MF00075-acetate to acetyl-CoA II
+Bacteroides_xylanisolvens	MF0063	Bac_xyl	glyoxylate bypass	Bac_xyl-MF0063-glyoxylate bypass
+Bacteroides_xylanisolvens	MF0020	Bac_xyl	ribose degradation	Bac_xyl-MF0020-ribose degradation
+Bacteroides_xylanisolvens	MF0104	Bac_xyl	lactate consumption III (lctABCDEF, Curated)	Bac_xyl-MF0104-lactate consumption III (lctABCDEF, Curated)
+Bacteroides_xylanisolvens	MF0028	Bac_xyl	aspartate degradation I	Bac_xyl-MF0028-aspartate degradation I
+Bacteroides_xylanisolvens	MF0025	Bac_xyl	tryptophan degradation	Bac_xyl-MF0025-tryptophan degradation
+Bacteroides_xylanisolvens	MF0026	Bac_xyl	tyrosine degradation I	Bac_xyl-MF0026-tyrosine degradation I
+Bacteroides_xylanisolvens	MF0103	Bac_xyl	mucin degradation	Bac_xyl-MF0103-mucin degradation
+Bacteroides_xylanisolvens	MF0067	Bac_xyl	glycolysis (preparatory phase)	Bac_xyl-MF0067-glycolysis (preparatory phase)
+Bacteroides_xylanisolvens	MF0068	Bac_xyl	glycolysis (pay-off phase)	Bac_xyl-MF0068-glycolysis (pay-off phase)
+Bacteroides_xylanisolvens	MF0101	Bac_xyl	nitrate reduction (dissimilatory)	Bac_xyl-MF0101-nitrate reduction (dissimilatory)
+Bacteroides_xylanisolvens	MF0065	Bac_xyl	Bifidobacterium shunt	Bac_xyl-MF0065-Bifidobacterium shunt
+Bacteroides_xylanisolvens	MF0022	Bac_xyl	galacturonate degradation I	Bac_xyl-MF0022-galacturonate degradation I
+Bacteroides_xylanisolvens	MF0066	Bac_xyl	Entner-Doudoroff pathway	Bac_xyl-MF0066-Entner-Doudoroff pathway
+Bacteroides_xylanisolvens	MF00026	Bac_xyl	Histidine biosynthesis (PRPP to histidine)	Bac_xyl-MF00026-Histidine biosynthesis (PRPP to histidine)
+Bacteroides_xylanisolvens	MF0018	Bac_xyl	mannose degradation	Bac_xyl-MF0018-mannose degradation
+Bacteroides_xylanisolvens	MF00023	Bac_xyl	Tryptophan biosynthesis (chorismate to tryptophan I)	Bac_xyl-MF00023-Tryptophan biosynthesis (chorismate to tryptophan I)
+Bacteroides_xylanisolvens	MF0019	Bac_xyl	rhamnose degradation	Bac_xyl-MF0019-rhamnose degradation
+Bacteroides_xylanisolvens	MF00021	Bac_xyl	Cysteine biosynthesis (serine to cysteine)	Bac_xyl-MF00021-Cysteine biosynthesis (serine to cysteine)
+Bacteroides_xylanisolvens	MF00020	Bac_xyl	Serine biosynthesis (glycerate-3P to serine)	Bac_xyl-MF00020-Serine biosynthesis (glycerate-3P to serine)
+Bacteroides_xylanisolvens	MF0074	Bac_xyl	pyruvate:formate lyase	Bac_xyl-MF0074-pyruvate:formate lyase
+Bacteroides_xylanisolvens	MF0031	Bac_xyl	glutamate degradation II	Bac_xyl-MF0031-glutamate degradation II
+Bacteroides_xylanisolvens	MF0075	Bac_xyl	acetate to acetyl-CoA	Bac_xyl-MF0075-acetate to acetyl-CoA
+Bacteroides_xylanisolvens	MF0073	Bac_xyl	pyruvate:ferredoxin oxidoreductase	Bac_xyl-MF0073-pyruvate:ferredoxin oxidoreductase
+Bacteroides_xylanisolvens	MF0070	Bac_xyl	pentose phosphate pathway (oxidative phase)	Bac_xyl-MF0070-pentose phosphate pathway (oxidative phase)
+Bacteroides_xylanisolvens	MGB044	Bac_xyl	Acetate synthesis II	Bac_xyl-MGB044-Acetate synthesis II
+Bacteroides_xylanisolvens	MF0071	Bac_xyl	pentose phosphate pathway (non-oxidative branch)	Bac_xyl-MF0071-pentose phosphate pathway (non-oxidative branch)
+Bacteroides_xylanisolvens	MGB045	Bac_xyl	Acetate synthesis III	Bac_xyl-MGB045-Acetate synthesis III
+Bacteroides_xylanisolvens	MF0038	Bac_xyl	methionine degradation I	Bac_xyl-MF0038-methionine degradation I
+Bacteroides_xylanisolvens	MF0034	Bac_xyl	alanine degradation II	Bac_xyl-MF0034-alanine degradation II
+Bacteroides_xylanisolvens	MF0078	Bac_xyl	lactaldehyde degradation	Bac_xyl-MF0078-lactaldehyde degradation
+Bacteroides_xylanisolvens	MF0035	Bac_xyl	glycine degradation	Bac_xyl-MF0035-glycine degradation
+Bacteroides_xylanisolvens	MF00526	Bac_xyl	Lysine biosynthesis (DAP dehydrogenase pathway/ aspartate to lysine)	Bac_xyl-MF00526-Lysine biosynthesis (DAP dehydrogenase pathway/ aspartate to lysine)
+Bacteroides_xylanisolvens	MF00845	Bac_xyl	Arginine biosynthesis (glutamate to acetylcitrulline to arginine)	Bac_xyl-MF00845-Arginine biosynthesis (glutamate to acetylcitrulline to arginine)
+Bacteroides_xylanisolvens	MF0033	Bac_xyl	alanine degradation I	Bac_xyl-MF0033-alanine degradation I
+Bacteroides_xylanisolvens	MF00527	Bac_xyl	Lysine biosynthesis (DAP aminotransferase pathway/ aspartate to lysine)	Bac_xyl-MF00527-Lysine biosynthesis (DAP aminotransferase pathway/ aspartate to lysine)
+Bacteroides_xylanisolvens	MF00018	Bac_xyl	Threonine biosynthesis (aspartate to homoserine to threonine)	Bac_xyl-MF00018-Threonine biosynthesis (aspartate to homoserine to threonine)
+Bacteroides_xylanisolvens	MF00019	Bac_xyl	Valine or isoleucine biosynthesis (pyruvate to valine or 2-oxobutanoate to isoleucine)	Bac_xyl-MF00019-Valine or isoleucine biosynthesis (pyruvate to valine or 2-oxobutanoate to isoleucine)
+Bacteroides_xylanisolvens	MF00016	Bac_xyl	Lysine biosynthesis (succinyl-DAP pathway/aspartate to lysine)	Bac_xyl-MF00016-Lysine biosynthesis (succinyl-DAP pathway/aspartate to lysine)
+Bacteroides_xylanisolvens	MF00017	Bac_xyl	Methionine biosynthesis (apartate to homoserine to methionine)	Bac_xyl-MF00017-Methionine biosynthesis (apartate to homoserine to methionine)
+Bacteroides_xylanisolvens	MF00015	Bac_xyl	Proline biosynthesis (glutamate to proline)	Bac_xyl-MF00015-Proline biosynthesis (glutamate to proline)
+Bacteroides_xylanisolvens	MF0029	Bac_xyl	aspartate degradation II	Bac_xyl-MF0029-aspartate degradation II
+Bacteroides_xylanisolvens	MF0106	Bac_xyl	1,2 propnaediol production I (lactaldehyde, curated)	Bac_xyl-MF0106-1,2 propnaediol production I (lactaldehyde, curated)
+Bacteroides_xylanisolvens	MF0107	Bac_xyl	1,2 propnaediol production I (Hydroxyacetone, curated)	Bac_xyl-MF0107-1,2 propnaediol production I (Hydroxyacetone, curated)
+Bacteroides_xylanisolvens	MF00570	Bac_xyl	Isoleucine biosynthesis (threonine to 2-oxobutanoate to isoleucine)	Bac_xyl-MF00570-Isoleucine biosynthesis (threonine to 2-oxobutanoate to isoleucine)
+Bacteroides_xylanisolvens	MF0005	Bac_xyl	starch degradation	Bac_xyl-MF0005-starch degradation
+Bacteroides_xylanisolvens	MF0049	Bac_xyl	threonine degradation I	Bac_xyl-MF0049-threonine degradation I
+Bacteroides_xylanisolvens	MF0006	Bac_xyl	lactose degradation	Bac_xyl-MF0006-lactose degradation
+Bacteroides_xylanisolvens	MF0003	Bac_xyl	pectin degradation I	Bac_xyl-MF0003-pectin degradation I
+Bacteroides_xylanisolvens	MF0047	Bac_xyl	glutamine degradation II	Bac_xyl-MF0047-glutamine degradation II
+Bacteroides_xylanisolvens	MF0004	Bac_xyl	pectin degradation II	Bac_xyl-MF0004-pectin degradation II
+Bacteroides_xylanisolvens	MF0001	Bac_xyl	arabinoxylan degradation	Bac_xyl-MF0001-arabinoxylan degradation
+Bacteroides_xylanisolvens	MF0045	Bac_xyl	cysteine degradation II	Bac_xyl-MF0045-cysteine degradation II
+Bacteroides_xylanisolvens	MF0002	Bac_xyl	fructan degradation (curated, FOS)	Bac_xyl-MF0002-fructan degradation (curated, FOS)
+Bacteroides_xylanisolvens	MF0046	Bac_xyl	glutamine degradation I	Bac_xyl-MF0046-glutamine degradation I
+Bacteroides_xylanisolvens	MF0044	Bac_xyl	cysteine degradation I	Bac_xyl-MF0044-cysteine degradation I
+Bacteroides_xylanisolvens	MF0088	Bac_xyl	butyrate production I	Bac_xyl-MF0088-butyrate production I
+Bacteroides_xylanisolvens	MF00525	Bac_xyl	Lysine biosynthesis (acetyl-DAP pathway/ aspartate to lysine)	Bac_xyl-MF00525-Lysine biosynthesis (acetyl-DAP pathway/ aspartate to lysine)
+Bacteroides_xylanisolvens	MF00844	Bac_xyl	Arginine biosynthesis (ornithine to arginine)	Bac_xyl-MF00844-Arginine biosynthesis (ornithine to arginine)
+Bacteroides_xylanisolvens	MF0096	Bac_xyl	succinate production	Bac_xyl-MF0096-succinate production
+Bacteroides_xylanisolvens	MF0050	Bac_xyl	threonine degradation II	Bac_xyl-MF0050-threonine degradation II
+Bacteroides_xylanisolvens	MF0051	Bac_xyl	arginine degradation I	Bac_xyl-MF0051-arginine degradation I
+Bacteroides_xylanisolvens	MF0095	Bac_xyl	propionate production III (fromGBMs)	Bac_xyl-MF0095-propionate production III (fromGBMs)
+Bacteroides_xylanisolvens	MF0092	Bac_xyl	lactate production	Bac_xyl-MF0092-lactate production
+Bacteroides_xylanisolvens	MF0017	Bac_xyl	galactose degradation	Bac_xyl-MF0017-galactose degradation
+Bacteroides_xylanisolvens	MF0014	Bac_xyl	arabinose degradation	Bac_xyl-MF0014-arabinose degradation
+Bacteroides_xylanisolvens	MF0056	Bac_xyl	histidine degradation	Bac_xyl-MF0056-histidine degradation
+Bacteroides_xylanisolvens	MF0013	Bac_xyl	allose degradation	Bac_xyl-MF0013-allose degradation
+Bacteroides_xylanisolvens	MF0010	Bac_xyl	sucrose degradation I	Bac_xyl-MF0010-sucrose degradation I
+Bacteroides_xylanisolvens	MF0054	Bac_xyl	arginine degradation IV	Bac_xyl-MF0054-arginine degradation IV
+Bacteroides_xylanisolvens	MF0011	Bac_xyl	sucrose degradation II	Bac_xyl-MF0011-sucrose degradation II
+Bacteroides_xylanisolvens	MF0009	Bac_xyl	melibiose degradation	Bac_xyl-MF0009-melibiose degradation
+Bacteroides_xylanisolvens	MF00075	Bac_xyl	acetate to acetyl-CoA II	Bac_xyl-MF00075-acetate to acetyl-CoA II
+Eubacterium_siraeum	MF0060	Eub_sir	glycerol degradation I	Eub_sir-MF0060-glycerol degradation I
+Eubacterium_siraeum	MF0005	Eub_sir	starch degradation	Eub_sir-MF0005-starch degradation
+Eubacterium_siraeum	MF0049	Eub_sir	threonine degradation I	Eub_sir-MF0049-threonine degradation I
+Eubacterium_siraeum	MF0006	Eub_sir	lactose degradation	Eub_sir-MF0006-lactose degradation
+Eubacterium_siraeum	MF0105	Eub_sir	cellobiose degradation I (curated)	Eub_sir-MF0105-cellobiose degradation I (curated)
+Eubacterium_siraeum	MF0047	Eub_sir	glutamine degradation II	Eub_sir-MF0047-glutamine degradation II
+Eubacterium_siraeum	MF0001	Eub_sir	arabinoxylan degradation	Eub_sir-MF0001-arabinoxylan degradation
+Eubacterium_siraeum	MF0067	Eub_sir	glycolysis (preparatory phase)	Eub_sir-MF0067-glycolysis (preparatory phase)
+Eubacterium_siraeum	MF0068	Eub_sir	glycolysis (pay-off phase)	Eub_sir-MF0068-glycolysis (pay-off phase)
+Eubacterium_siraeum	MF00525	Eub_sir	Lysine biosynthesis (acetyl-DAP pathway/ aspartate to lysine)	Eub_sir-MF00525-Lysine biosynthesis (acetyl-DAP pathway/ aspartate to lysine)
+Eubacterium_siraeum	MF00021	Eub_sir	Cysteine biosynthesis (serine to cysteine)	Eub_sir-MF00021-Cysteine biosynthesis (serine to cysteine)
+Eubacterium_siraeum	MF00020	Eub_sir	Serine biosynthesis (glycerate-3P to serine)	Eub_sir-MF00020-Serine biosynthesis (glycerate-3P to serine)
+Eubacterium_siraeum	MF0074	Eub_sir	pyruvate:formate lyase	Eub_sir-MF0074-pyruvate:formate lyase
+Eubacterium_siraeum	MF0075	Eub_sir	acetate to acetyl-CoA	Eub_sir-MF0075-acetate to acetyl-CoA
+Eubacterium_siraeum	MF0050	Eub_sir	threonine degradation II	Eub_sir-MF0050-threonine degradation II
+Eubacterium_siraeum	MF0051	Eub_sir	arginine degradation I	Eub_sir-MF0051-arginine degradation I
+Eubacterium_siraeum	MF0073	Eub_sir	pyruvate:ferredoxin oxidoreductase	Eub_sir-MF0073-pyruvate:ferredoxin oxidoreductase
+Eubacterium_siraeum	MGB044	Eub_sir	Acetate synthesis II	Eub_sir-MGB044-Acetate synthesis II
+Eubacterium_siraeum	MF0071	Eub_sir	pentose phosphate pathway (non-oxidative branch)	Eub_sir-MF0071-pentose phosphate pathway (non-oxidative branch)
+Eubacterium_siraeum	MGB045	Eub_sir	Acetate synthesis III	Eub_sir-MGB045-Acetate synthesis III
+Eubacterium_siraeum	MF0090	Eub_sir	ethanol production I	Eub_sir-MF0090-ethanol production I
+Eubacterium_siraeum	MF0091	Eub_sir	ethanol production II	Eub_sir-MF0091-ethanol production II
+Eubacterium_siraeum	MF0038	Eub_sir	methionine degradation I	Eub_sir-MF0038-methionine degradation I
+Eubacterium_siraeum	MF0017	Eub_sir	galactose degradation	Eub_sir-MF0017-galactose degradation
+Eubacterium_siraeum	MF0015	Eub_sir	fructose degradation	Eub_sir-MF0015-fructose degradation
+Eubacterium_siraeum	MF0078	Eub_sir	lactaldehyde degradation	Eub_sir-MF0078-lactaldehyde degradation
+Eubacterium_siraeum	MF00526	Eub_sir	Lysine biosynthesis (DAP dehydrogenase pathway/ aspartate to lysine)	Eub_sir-MF00526-Lysine biosynthesis (DAP dehydrogenase pathway/ aspartate to lysine)
+Eubacterium_siraeum	MF00527	Eub_sir	Lysine biosynthesis (DAP aminotransferase pathway/ aspartate to lysine)	Eub_sir-MF00527-Lysine biosynthesis (DAP aminotransferase pathway/ aspartate to lysine)
+Eubacterium_siraeum	MF00018	Eub_sir	Threonine biosynthesis (aspartate to homoserine to threonine)	Eub_sir-MF00018-Threonine biosynthesis (aspartate to homoserine to threonine)
+Eubacterium_siraeum	MF00019	Eub_sir	Valine or isoleucine biosynthesis (pyruvate to valine or 2-oxobutanoate to isoleucine)	Eub_sir-MF00019-Valine or isoleucine biosynthesis (pyruvate to valine or 2-oxobutanoate to isoleucine)
+Eubacterium_siraeum	MF00016	Eub_sir	Lysine biosynthesis (succinyl-DAP pathway/aspartate to lysine)	Eub_sir-MF00016-Lysine biosynthesis (succinyl-DAP pathway/aspartate to lysine)
+Eubacterium_siraeum	MF00017	Eub_sir	Methionine biosynthesis (apartate to homoserine to methionine)	Eub_sir-MF00017-Methionine biosynthesis (apartate to homoserine to methionine)
+Eubacterium_siraeum	MF0009	Eub_sir	melibiose degradation	Eub_sir-MF0009-melibiose degradation
+Eubacterium_siraeum	MF00015	Eub_sir	Proline biosynthesis (glutamate to proline)	Eub_sir-MF00015-Proline biosynthesis (glutamate to proline)
+Eubacterium_siraeum	MF0106	Eub_sir	1,2 propnaediol production I (lactaldehyde, curated)	Eub_sir-MF0106-1,2 propnaediol production I (lactaldehyde, curated)
+Eubacterium_siraeum	MF0107	Eub_sir	1,2 propnaediol production I (Hydroxyacetone, curated)	Eub_sir-MF0107-1,2 propnaediol production I (Hydroxyacetone, curated)
+Eubacterium_siraeum	MF00570	Eub_sir	Isoleucine biosynthesis (threonine to 2-oxobutanoate to isoleucine)	Eub_sir-MF00570-Isoleucine biosynthesis (threonine to 2-oxobutanoate to isoleucine)
+Eubacterium_siraeum	MF00075	Eub_sir	acetate to acetyl-CoA II	Eub_sir-MF00075-acetate to acetyl-CoA II
+Bacteroides_ovatus	MF0063	Bac_ova	glyoxylate bypass	Bac_ova-MF0063-glyoxylate bypass
+Bacteroides_ovatus	MF0104	Bac_ova	lactate consumption III (lctABCDEF, Curated)	Bac_ova-MF0104-lactate consumption III (lctABCDEF, Curated)
+Bacteroides_ovatus	MF0028	Bac_ova	aspartate degradation I	Bac_ova-MF0028-aspartate degradation I
+Bacteroides_ovatus	MF0025	Bac_ova	tryptophan degradation	Bac_ova-MF0025-tryptophan degradation
+Bacteroides_ovatus	MF0026	Bac_ova	tyrosine degradation I	Bac_ova-MF0026-tyrosine degradation I
+Bacteroides_ovatus	MF0103	Bac_ova	mucin degradation	Bac_ova-MF0103-mucin degradation
+Bacteroides_ovatus	MF0067	Bac_ova	glycolysis (preparatory phase)	Bac_ova-MF0067-glycolysis (preparatory phase)
+Bacteroides_ovatus	MF0068	Bac_ova	glycolysis (pay-off phase)	Bac_ova-MF0068-glycolysis (pay-off phase)
+Bacteroides_ovatus	MF0101	Bac_ova	nitrate reduction (dissimilatory)	Bac_ova-MF0101-nitrate reduction (dissimilatory)
+Bacteroides_ovatus	MF0065	Bac_ova	Bifidobacterium shunt	Bac_ova-MF0065-Bifidobacterium shunt
+Bacteroides_ovatus	MF0022	Bac_ova	galacturonate degradation I	Bac_ova-MF0022-galacturonate degradation I
+Bacteroides_ovatus	MF0066	Bac_ova	Entner-Doudoroff pathway	Bac_ova-MF0066-Entner-Doudoroff pathway
+Bacteroides_ovatus	MF00026	Bac_ova	Histidine biosynthesis (PRPP to histidine)	Bac_ova-MF00026-Histidine biosynthesis (PRPP to histidine)
+Bacteroides_ovatus	MF0018	Bac_ova	mannose degradation	Bac_ova-MF0018-mannose degradation
+Bacteroides_ovatus	MF0019	Bac_ova	rhamnose degradation	Bac_ova-MF0019-rhamnose degradation
+Bacteroides_ovatus	MF00024	Bac_ova	Phenylalanine biosynthesis (chorismate to phenylalanine)	Bac_ova-MF00024-Phenylalanine biosynthesis (chorismate to phenylalanine)
+Bacteroides_ovatus	MF00021	Bac_ova	Cysteine biosynthesis (serine to cysteine)	Bac_ova-MF00021-Cysteine biosynthesis (serine to cysteine)
+Bacteroides_ovatus	MF00020	Bac_ova	Serine biosynthesis (glycerate-3P to serine)	Bac_ova-MF00020-Serine biosynthesis (glycerate-3P to serine)
+Bacteroides_ovatus	MF0074	Bac_ova	pyruvate:formate lyase	Bac_ova-MF0074-pyruvate:formate lyase
+Bacteroides_ovatus	MF0031	Bac_ova	glutamate degradation II	Bac_ova-MF0031-glutamate degradation II
+Bacteroides_ovatus	MF0075	Bac_ova	acetate to acetyl-CoA	Bac_ova-MF0075-acetate to acetyl-CoA
+Bacteroides_ovatus	MF0073	Bac_ova	pyruvate:ferredoxin oxidoreductase	Bac_ova-MF0073-pyruvate:ferredoxin oxidoreductase
+Bacteroides_ovatus	MF0070	Bac_ova	pentose phosphate pathway (oxidative phase)	Bac_ova-MF0070-pentose phosphate pathway (oxidative phase)
+Bacteroides_ovatus	MGB044	Bac_ova	Acetate synthesis II	Bac_ova-MGB044-Acetate synthesis II
+Bacteroides_ovatus	MF0071	Bac_ova	pentose phosphate pathway (non-oxidative branch)	Bac_ova-MF0071-pentose phosphate pathway (non-oxidative branch)
+Bacteroides_ovatus	MGB045	Bac_ova	Acetate synthesis III	Bac_ova-MGB045-Acetate synthesis III
+Bacteroides_ovatus	MF0038	Bac_ova	methionine degradation I	Bac_ova-MF0038-methionine degradation I
+Bacteroides_ovatus	MF0034	Bac_ova	alanine degradation II	Bac_ova-MF0034-alanine degradation II
+Bacteroides_ovatus	MF0078	Bac_ova	lactaldehyde degradation	Bac_ova-MF0078-lactaldehyde degradation
+Bacteroides_ovatus	MF0035	Bac_ova	glycine degradation	Bac_ova-MF0035-glycine degradation
+Bacteroides_ovatus	MF00526	Bac_ova	Lysine biosynthesis (DAP dehydrogenase pathway/ aspartate to lysine)	Bac_ova-MF00526-Lysine biosynthesis (DAP dehydrogenase pathway/ aspartate to lysine)
+Bacteroides_ovatus	MF00845	Bac_ova	Arginine biosynthesis (glutamate to acetylcitrulline to arginine)	Bac_ova-MF00845-Arginine biosynthesis (glutamate to acetylcitrulline to arginine)
+Bacteroides_ovatus	MF0033	Bac_ova	alanine degradation I	Bac_ova-MF0033-alanine degradation I
+Bacteroides_ovatus	MF00527	Bac_ova	Lysine biosynthesis (DAP aminotransferase pathway/ aspartate to lysine)	Bac_ova-MF00527-Lysine biosynthesis (DAP aminotransferase pathway/ aspartate to lysine)
+Bacteroides_ovatus	MF00018	Bac_ova	Threonine biosynthesis (aspartate to homoserine to threonine)	Bac_ova-MF00018-Threonine biosynthesis (aspartate to homoserine to threonine)
+Bacteroides_ovatus	MF00019	Bac_ova	Valine or isoleucine biosynthesis (pyruvate to valine or 2-oxobutanoate to isoleucine)	Bac_ova-MF00019-Valine or isoleucine biosynthesis (pyruvate to valine or 2-oxobutanoate to isoleucine)
+Bacteroides_ovatus	MF00016	Bac_ova	Lysine biosynthesis (succinyl-DAP pathway/aspartate to lysine)	Bac_ova-MF00016-Lysine biosynthesis (succinyl-DAP pathway/aspartate to lysine)
+Bacteroides_ovatus	MF00017	Bac_ova	Methionine biosynthesis (apartate to homoserine to methionine)	Bac_ova-MF00017-Methionine biosynthesis (apartate to homoserine to methionine)
+Bacteroides_ovatus	MF00015	Bac_ova	Proline biosynthesis (glutamate to proline)	Bac_ova-MF00015-Proline biosynthesis (glutamate to proline)
+Bacteroides_ovatus	MF0029	Bac_ova	aspartate degradation II	Bac_ova-MF0029-aspartate degradation II
+Bacteroides_ovatus	MF0106	Bac_ova	1,2 propnaediol production I (lactaldehyde, curated)	Bac_ova-MF0106-1,2 propnaediol production I (lactaldehyde, curated)
+Bacteroides_ovatus	MF0107	Bac_ova	1,2 propnaediol production I (Hydroxyacetone, curated)	Bac_ova-MF0107-1,2 propnaediol production I (Hydroxyacetone, curated)
+Bacteroides_ovatus	MF00570	Bac_ova	Isoleucine biosynthesis (threonine to 2-oxobutanoate to isoleucine)	Bac_ova-MF00570-Isoleucine biosynthesis (threonine to 2-oxobutanoate to isoleucine)
+Bacteroides_ovatus	MF0005	Bac_ova	starch degradation	Bac_ova-MF0005-starch degradation
+Bacteroides_ovatus	MF0049	Bac_ova	threonine degradation I	Bac_ova-MF0049-threonine degradation I
+Bacteroides_ovatus	MF0006	Bac_ova	lactose degradation	Bac_ova-MF0006-lactose degradation
+Bacteroides_ovatus	MF0003	Bac_ova	pectin degradation I	Bac_ova-MF0003-pectin degradation I
+Bacteroides_ovatus	MF0047	Bac_ova	glutamine degradation II	Bac_ova-MF0047-glutamine degradation II
+Bacteroides_ovatus	MF0004	Bac_ova	pectin degradation II	Bac_ova-MF0004-pectin degradation II
+Bacteroides_ovatus	MF0048	Bac_ova	serine degradation	Bac_ova-MF0048-serine degradation
+Bacteroides_ovatus	MF0001	Bac_ova	arabinoxylan degradation	Bac_ova-MF0001-arabinoxylan degradation
+Bacteroides_ovatus	MF0045	Bac_ova	cysteine degradation II	Bac_ova-MF0045-cysteine degradation II
+Bacteroides_ovatus	MF0002	Bac_ova	fructan degradation (curated, FOS)	Bac_ova-MF0002-fructan degradation (curated, FOS)
+Bacteroides_ovatus	MF0046	Bac_ova	glutamine degradation I	Bac_ova-MF0046-glutamine degradation I
+Bacteroides_ovatus	MF0044	Bac_ova	cysteine degradation I	Bac_ova-MF0044-cysteine degradation I
+Bacteroides_ovatus	MF0088	Bac_ova	butyrate production I	Bac_ova-MF0088-butyrate production I
+Bacteroides_ovatus	MF00525	Bac_ova	Lysine biosynthesis (acetyl-DAP pathway/ aspartate to lysine)	Bac_ova-MF00525-Lysine biosynthesis (acetyl-DAP pathway/ aspartate to lysine)
+Bacteroides_ovatus	MF00844	Bac_ova	Arginine biosynthesis (ornithine to arginine)	Bac_ova-MF00844-Arginine biosynthesis (ornithine to arginine)
+Bacteroides_ovatus	MF0096	Bac_ova	succinate production	Bac_ova-MF0096-succinate production
+Bacteroides_ovatus	MF0050	Bac_ova	threonine degradation II	Bac_ova-MF0050-threonine degradation II
+Bacteroides_ovatus	MF0051	Bac_ova	arginine degradation I	Bac_ova-MF0051-arginine degradation I
+Bacteroides_ovatus	MF0095	Bac_ova	propionate production III (fromGBMs)	Bac_ova-MF0095-propionate production III (fromGBMs)
+Bacteroides_ovatus	MF0092	Bac_ova	lactate production	Bac_ova-MF0092-lactate production
+Bacteroides_ovatus	MF0017	Bac_ova	galactose degradation	Bac_ova-MF0017-galactose degradation
+Bacteroides_ovatus	MF0014	Bac_ova	arabinose degradation	Bac_ova-MF0014-arabinose degradation
+Bacteroides_ovatus	MF0056	Bac_ova	histidine degradation	Bac_ova-MF0056-histidine degradation
+Bacteroides_ovatus	MF0013	Bac_ova	allose degradation	Bac_ova-MF0013-allose degradation
+Bacteroides_ovatus	MF0010	Bac_ova	sucrose degradation I	Bac_ova-MF0010-sucrose degradation I
+Bacteroides_ovatus	MF0054	Bac_ova	arginine degradation IV	Bac_ova-MF0054-arginine degradation IV
+Bacteroides_ovatus	MF0011	Bac_ova	sucrose degradation II	Bac_ova-MF0011-sucrose degradation II
+Bacteroides_ovatus	MF0009	Bac_ova	melibiose degradation	Bac_ova-MF0009-melibiose degradation
+Bacteroides_ovatus	MF00075	Bac_ova	acetate to acetyl-CoA II	Bac_ova-MF00075-acetate to acetyl-CoA II
+Blautia_obeum	MF0020	Bla_obe	ribose degradation	Bla_obe-MF0020-ribose degradation
+Blautia_obeum	MF0061	Bla_obe	glycerol degradation II	Bla_obe-MF0061-glycerol degradation II
+Blautia_obeum	MF0062	Bla_obe	glycerol degradation III	Bla_obe-MF0062-glycerol degradation III
+Blautia_obeum	MF0028	Bla_obe	aspartate degradation I	Bla_obe-MF0028-aspartate degradation I
+Blautia_obeum	MF0105	Bla_obe	cellobiose degradation I (curated)	Bla_obe-MF0105-cellobiose degradation I (curated)
+Blautia_obeum	MF0102	Bla_obe	sulfate reduction (dissimilatory)	Bla_obe-MF0102-sulfate reduction (dissimilatory)
+Blautia_obeum	MF0026	Bla_obe	tyrosine degradation I	Bla_obe-MF0026-tyrosine degradation I
+Blautia_obeum	MF0067	Bla_obe	glycolysis (preparatory phase)	Bla_obe-MF0067-glycolysis (preparatory phase)
+Blautia_obeum	MF0068	Bla_obe	glycolysis (pay-off phase)	Bla_obe-MF0068-glycolysis (pay-off phase)
+Blautia_obeum	MF0021	Bla_obe	xylose degradation	Bla_obe-MF0021-xylose degradation
+Blautia_obeum	MF0065	Bla_obe	Bifidobacterium shunt	Bla_obe-MF0065-Bifidobacterium shunt
+Blautia_obeum	MF00025	Bla_obe	Tyrosine biosynthesis (chorismate to tyrosine)	Bla_obe-MF00025-Tyrosine biosynthesis (chorismate to tyrosine)
+Blautia_obeum	MF00026	Bla_obe	Histidine biosynthesis (PRPP to histidine)	Bla_obe-MF00026-Histidine biosynthesis (PRPP to histidine)
+Blautia_obeum	MF0019	Bla_obe	rhamnose degradation	Bla_obe-MF0019-rhamnose degradation
+Blautia_obeum	MF00021	Bla_obe	Cysteine biosynthesis (serine to cysteine)	Bla_obe-MF00021-Cysteine biosynthesis (serine to cysteine)
+Blautia_obeum	MF00020	Bla_obe	Serine biosynthesis (glycerate-3P to serine)	Bla_obe-MF00020-Serine biosynthesis (glycerate-3P to serine)
+Blautia_obeum	MF0074	Bla_obe	pyruvate:formate lyase	Bla_obe-MF0074-pyruvate:formate lyase
+Blautia_obeum	MF0073	Bla_obe	pyruvate:ferredoxin oxidoreductase	Bla_obe-MF0073-pyruvate:ferredoxin oxidoreductase
+Blautia_obeum	MGB044	Bla_obe	Acetate synthesis II	Bla_obe-MGB044-Acetate synthesis II
+Blautia_obeum	MF0071	Bla_obe	pentose phosphate pathway (non-oxidative branch)	Bla_obe-MF0071-pentose phosphate pathway (non-oxidative branch)
+Blautia_obeum	MGB045	Bla_obe	Acetate synthesis III	Bla_obe-MGB045-Acetate synthesis III
+Blautia_obeum	MF00609	Bla_obe	Cysteine biosynthesis  (methionine to cysteine)	Bla_obe-MF00609-Cysteine biosynthesis  (methionine to cysteine)
+Blautia_obeum	MF00526	Bla_obe	Lysine biosynthesis (DAP dehydrogenase pathway/ aspartate to lysine)	Bla_obe-MF00526-Lysine biosynthesis (DAP dehydrogenase pathway/ aspartate to lysine)
+Blautia_obeum	MF00845	Bla_obe	Arginine biosynthesis (glutamate to acetylcitrulline to arginine)	Bla_obe-MF00845-Arginine biosynthesis (glutamate to acetylcitrulline to arginine)
+Blautia_obeum	MF0033	Bla_obe	alanine degradation I	Bla_obe-MF0033-alanine degradation I
+Blautia_obeum	MF00527	Bla_obe	Lysine biosynthesis (DAP aminotransferase pathway/ aspartate to lysine)	Bla_obe-MF00527-Lysine biosynthesis (DAP aminotransferase pathway/ aspartate to lysine)
+Blautia_obeum	MF00018	Bla_obe	Threonine biosynthesis (aspartate to homoserine to threonine)	Bla_obe-MF00018-Threonine biosynthesis (aspartate to homoserine to threonine)
+Blautia_obeum	MF00019	Bla_obe	Valine or isoleucine biosynthesis (pyruvate to valine or 2-oxobutanoate to isoleucine)	Bla_obe-MF00019-Valine or isoleucine biosynthesis (pyruvate to valine or 2-oxobutanoate to isoleucine)
+Blautia_obeum	MF00016	Bla_obe	Lysine biosynthesis (succinyl-DAP pathway/aspartate to lysine)	Bla_obe-MF00016-Lysine biosynthesis (succinyl-DAP pathway/aspartate to lysine)
+Blautia_obeum	MF00017	Bla_obe	Methionine biosynthesis (apartate to homoserine to methionine)	Bla_obe-MF00017-Methionine biosynthesis (apartate to homoserine to methionine)
+Blautia_obeum	MF0108	Bla_obe	propionate production IV (1,2-PD)	Bla_obe-MF0108-propionate production IV (1,2-PD)
+Blautia_obeum	MF00015	Bla_obe	Proline biosynthesis (glutamate to proline)	Bla_obe-MF00015-Proline biosynthesis (glutamate to proline)
+Blautia_obeum	MF0106	Bla_obe	1,2 propnaediol production I (lactaldehyde, curated)	Bla_obe-MF0106-1,2 propnaediol production I (lactaldehyde, curated)
+Blautia_obeum	MF0107	Bla_obe	1,2 propnaediol production I (Hydroxyacetone, curated)	Bla_obe-MF0107-1,2 propnaediol production I (Hydroxyacetone, curated)
+Blautia_obeum	MF00570	Bla_obe	Isoleucine biosynthesis (threonine to 2-oxobutanoate to isoleucine)	Bla_obe-MF00570-Isoleucine biosynthesis (threonine to 2-oxobutanoate to isoleucine)
+Blautia_obeum	MF0049	Bla_obe	threonine degradation I	Bla_obe-MF0049-threonine degradation I
+Blautia_obeum	MF0006	Bla_obe	lactose degradation	Bla_obe-MF0006-lactose degradation
+Blautia_obeum	MF0047	Bla_obe	glutamine degradation II	Bla_obe-MF0047-glutamine degradation II
+Blautia_obeum	MF0048	Bla_obe	serine degradation	Bla_obe-MF0048-serine degradation
+Blautia_obeum	MF0001	Bla_obe	arabinoxylan degradation	Bla_obe-MF0001-arabinoxylan degradation
+Blautia_obeum	MF0045	Bla_obe	cysteine degradation II	Bla_obe-MF0045-cysteine degradation II
+Blautia_obeum	MF0002	Bla_obe	fructan degradation (curated, FOS)	Bla_obe-MF0002-fructan degradation (curated, FOS)
+Blautia_obeum	MF00525	Bla_obe	Lysine biosynthesis (acetyl-DAP pathway/ aspartate to lysine)	Bla_obe-MF00525-Lysine biosynthesis (acetyl-DAP pathway/ aspartate to lysine)
+Blautia_obeum	MF00844	Bla_obe	Arginine biosynthesis (ornithine to arginine)	Bla_obe-MF00844-Arginine biosynthesis (ornithine to arginine)
+Blautia_obeum	MF0097	Bla_obe	homoacetogenesis	Bla_obe-MF0097-homoacetogenesis
+Blautia_obeum	MF0050	Bla_obe	threonine degradation II	Bla_obe-MF0050-threonine degradation II
+Blautia_obeum	MF0051	Bla_obe	arginine degradation I	Bla_obe-MF0051-arginine degradation I
+Blautia_obeum	MF0092	Bla_obe	lactate production	Bla_obe-MF0092-lactate production
+Blautia_obeum	MF0090	Bla_obe	ethanol production I	Bla_obe-MF0090-ethanol production I
+Blautia_obeum	MF0091	Bla_obe	ethanol production II	Bla_obe-MF0091-ethanol production II
+Blautia_obeum	MF0016	Bla_obe	fucose degradation	Bla_obe-MF0016-fucose degradation
+Blautia_obeum	MF0017	Bla_obe	galactose degradation	Bla_obe-MF0017-galactose degradation
+Blautia_obeum	MF0014	Bla_obe	arabinose degradation	Bla_obe-MF0014-arabinose degradation
+Blautia_obeum	MF0013	Bla_obe	allose degradation	Bla_obe-MF0013-allose degradation
+Blautia_obeum	MF0010	Bla_obe	sucrose degradation I	Bla_obe-MF0010-sucrose degradation I
+Blautia_obeum	MF0011	Bla_obe	sucrose degradation II	Bla_obe-MF0011-sucrose degradation II
+Blautia_obeum	MF0055	Bla_obe	arginine degradation V	Bla_obe-MF0055-arginine degradation V
+Blautia_obeum	MF0009	Bla_obe	melibiose degradation	Bla_obe-MF0009-melibiose degradation
+Blautia_obeum	MF00075	Bla_obe	acetate to acetyl-CoA II	Bla_obe-MF00075-acetate to acetyl-CoA II
+Subdoligranulum_variabile	MF0061	Sub_var	glycerol degradation II	Sub_var-MF0061-glycerol degradation II
+Subdoligranulum_variabile	MF0028	Sub_var	aspartate degradation I	Sub_var-MF0028-aspartate degradation I
+Subdoligranulum_variabile	MF0026	Sub_var	tyrosine degradation I	Sub_var-MF0026-tyrosine degradation I
+Subdoligranulum_variabile	MF0067	Sub_var	glycolysis (preparatory phase)	Sub_var-MF0067-glycolysis (preparatory phase)
+Subdoligranulum_variabile	MF0068	Sub_var	glycolysis (pay-off phase)	Sub_var-MF0068-glycolysis (pay-off phase)
+Subdoligranulum_variabile	MF0021	Sub_var	xylose degradation	Sub_var-MF0021-xylose degradation
+Subdoligranulum_variabile	MF0065	Sub_var	Bifidobacterium shunt	Sub_var-MF0065-Bifidobacterium shunt
+Subdoligranulum_variabile	MF0022	Sub_var	galacturonate degradation I	Sub_var-MF0022-galacturonate degradation I
+Subdoligranulum_variabile	MF00025	Sub_var	Tyrosine biosynthesis (chorismate to tyrosine)	Sub_var-MF00025-Tyrosine biosynthesis (chorismate to tyrosine)
+Subdoligranulum_variabile	MF00026	Sub_var	Histidine biosynthesis (PRPP to histidine)	Sub_var-MF00026-Histidine biosynthesis (PRPP to histidine)
+Subdoligranulum_variabile	MF0018	Sub_var	mannose degradation	Sub_var-MF0018-mannose degradation
+Subdoligranulum_variabile	MF00024	Sub_var	Phenylalanine biosynthesis (chorismate to phenylalanine)	Sub_var-MF00024-Phenylalanine biosynthesis (chorismate to phenylalanine)
+Subdoligranulum_variabile	MF00021	Sub_var	Cysteine biosynthesis (serine to cysteine)	Sub_var-MF00021-Cysteine biosynthesis (serine to cysteine)
+Subdoligranulum_variabile	MF00020	Sub_var	Serine biosynthesis (glycerate-3P to serine)	Sub_var-MF00020-Serine biosynthesis (glycerate-3P to serine)
+Subdoligranulum_variabile	MF0074	Sub_var	pyruvate:formate lyase	Sub_var-MF0074-pyruvate:formate lyase
+Subdoligranulum_variabile	MF0073	Sub_var	pyruvate:ferredoxin oxidoreductase	Sub_var-MF0073-pyruvate:ferredoxin oxidoreductase
+Subdoligranulum_variabile	MGB044	Sub_var	Acetate synthesis II	Sub_var-MGB044-Acetate synthesis II
+Subdoligranulum_variabile	MF0071	Sub_var	pentose phosphate pathway (non-oxidative branch)	Sub_var-MF0071-pentose phosphate pathway (non-oxidative branch)
+Subdoligranulum_variabile	MGB045	Sub_var	Acetate synthesis III	Sub_var-MGB045-Acetate synthesis III
+Subdoligranulum_variabile	MF0038	Sub_var	methionine degradation I	Sub_var-MF0038-methionine degradation I
+Subdoligranulum_variabile	MF00609	Sub_var	Cysteine biosynthesis  (methionine to cysteine)	Sub_var-MF00609-Cysteine biosynthesis  (methionine to cysteine)
+Subdoligranulum_variabile	MF00526	Sub_var	Lysine biosynthesis (DAP dehydrogenase pathway/ aspartate to lysine)	Sub_var-MF00526-Lysine biosynthesis (DAP dehydrogenase pathway/ aspartate to lysine)
+Subdoligranulum_variabile	MF00845	Sub_var	Arginine biosynthesis (glutamate to acetylcitrulline to arginine)	Sub_var-MF00845-Arginine biosynthesis (glutamate to acetylcitrulline to arginine)
+Subdoligranulum_variabile	MF0033	Sub_var	alanine degradation I	Sub_var-MF0033-alanine degradation I
+Subdoligranulum_variabile	MF00527	Sub_var	Lysine biosynthesis (DAP aminotransferase pathway/ aspartate to lysine)	Sub_var-MF00527-Lysine biosynthesis (DAP aminotransferase pathway/ aspartate to lysine)
+Subdoligranulum_variabile	MF00018	Sub_var	Threonine biosynthesis (aspartate to homoserine to threonine)	Sub_var-MF00018-Threonine biosynthesis (aspartate to homoserine to threonine)
+Subdoligranulum_variabile	MF00019	Sub_var	Valine or isoleucine biosynthesis (pyruvate to valine or 2-oxobutanoate to isoleucine)	Sub_var-MF00019-Valine or isoleucine biosynthesis (pyruvate to valine or 2-oxobutanoate to isoleucine)
+Subdoligranulum_variabile	MF00016	Sub_var	Lysine biosynthesis (succinyl-DAP pathway/aspartate to lysine)	Sub_var-MF00016-Lysine biosynthesis (succinyl-DAP pathway/aspartate to lysine)
+Subdoligranulum_variabile	MF00017	Sub_var	Methionine biosynthesis (apartate to homoserine to methionine)	Sub_var-MF00017-Methionine biosynthesis (apartate to homoserine to methionine)
+Subdoligranulum_variabile	MF00015	Sub_var	Proline biosynthesis (glutamate to proline)	Sub_var-MF00015-Proline biosynthesis (glutamate to proline)
+Subdoligranulum_variabile	MF00570	Sub_var	Isoleucine biosynthesis (threonine to 2-oxobutanoate to isoleucine)	Sub_var-MF00570-Isoleucine biosynthesis (threonine to 2-oxobutanoate to isoleucine)
+Subdoligranulum_variabile	MF0005	Sub_var	starch degradation	Sub_var-MF0005-starch degradation
+Subdoligranulum_variabile	MF0049	Sub_var	threonine degradation I	Sub_var-MF0049-threonine degradation I
+Subdoligranulum_variabile	MF0006	Sub_var	lactose degradation	Sub_var-MF0006-lactose degradation
+Subdoligranulum_variabile	MF0047	Sub_var	glutamine degradation II	Sub_var-MF0047-glutamine degradation II
+Subdoligranulum_variabile	MF0048	Sub_var	serine degradation	Sub_var-MF0048-serine degradation
+Subdoligranulum_variabile	MF0001	Sub_var	arabinoxylan degradation	Sub_var-MF0001-arabinoxylan degradation
+Subdoligranulum_variabile	MF0045	Sub_var	cysteine degradation II	Sub_var-MF0045-cysteine degradation II
+Subdoligranulum_variabile	MF0002	Sub_var	fructan degradation (curated, FOS)	Sub_var-MF0002-fructan degradation (curated, FOS)
+Subdoligranulum_variabile	MF0087	Sub_var	acetyl-CoA to crotonyl-CoA	Sub_var-MF0087-acetyl-CoA to crotonyl-CoA
+Subdoligranulum_variabile	MF0044	Sub_var	cysteine degradation I	Sub_var-MF0044-cysteine degradation I
+Subdoligranulum_variabile	MF0088	Sub_var	butyrate production I	Sub_var-MF0088-butyrate production I
+Subdoligranulum_variabile	MF00525	Sub_var	Lysine biosynthesis (acetyl-DAP pathway/ aspartate to lysine)	Sub_var-MF00525-Lysine biosynthesis (acetyl-DAP pathway/ aspartate to lysine)
+Subdoligranulum_variabile	MF00844	Sub_var	Arginine biosynthesis (ornithine to arginine)	Sub_var-MF00844-Arginine biosynthesis (ornithine to arginine)
+Subdoligranulum_variabile	MF0050	Sub_var	threonine degradation II	Sub_var-MF0050-threonine degradation II
+Subdoligranulum_variabile	MF0051	Sub_var	arginine degradation I	Sub_var-MF0051-arginine degradation I
+Subdoligranulum_variabile	MF0092	Sub_var	lactate production	Sub_var-MF0092-lactate production
+Subdoligranulum_variabile	MF0017	Sub_var	galactose degradation	Sub_var-MF0017-galactose degradation
+Subdoligranulum_variabile	MF0014	Sub_var	arabinose degradation	Sub_var-MF0014-arabinose degradation
+Subdoligranulum_variabile	MF0015	Sub_var	fructose degradation	Sub_var-MF0015-fructose degradation
+Subdoligranulum_variabile	MF0013	Sub_var	allose degradation	Sub_var-MF0013-allose degradation
+Subdoligranulum_variabile	MF0010	Sub_var	sucrose degradation I	Sub_var-MF0010-sucrose degradation I
+Subdoligranulum_variabile	MF0054	Sub_var	arginine degradation IV	Sub_var-MF0054-arginine degradation IV
+Subdoligranulum_variabile	MF0011	Sub_var	sucrose degradation II	Sub_var-MF0011-sucrose degradation II
+Subdoligranulum_variabile	MF0009	Sub_var	melibiose degradation	Sub_var-MF0009-melibiose degradation
+Subdoligranulum_variabile	MF00075	Sub_var	acetate to acetyl-CoA II	Sub_var-MF00075-acetate to acetyl-CoA II
+Collinsella_aerofaciens	MF0020	Col_aer	ribose degradation	Col_aer-MF0020-ribose degradation
+Collinsella_aerofaciens	MF0061	Col_aer	glycerol degradation II	Col_aer-MF0061-glycerol degradation II
+Collinsella_aerofaciens	MF0060	Col_aer	glycerol degradation I	Col_aer-MF0060-glycerol degradation I
+Collinsella_aerofaciens	MF0104	Col_aer	lactate consumption III (lctABCDEF, Curated)	Col_aer-MF0104-lactate consumption III (lctABCDEF, Curated)
+Collinsella_aerofaciens	MF0028	Col_aer	aspartate degradation I	Col_aer-MF0028-aspartate degradation I
+Collinsella_aerofaciens	MF0026	Col_aer	tyrosine degradation I	Col_aer-MF0026-tyrosine degradation I
+Collinsella_aerofaciens	MF0067	Col_aer	glycolysis (preparatory phase)	Col_aer-MF0067-glycolysis (preparatory phase)
+Collinsella_aerofaciens	MF0068	Col_aer	glycolysis (pay-off phase)	Col_aer-MF0068-glycolysis (pay-off phase)
+Collinsella_aerofaciens	MF0065	Col_aer	Bifidobacterium shunt	Col_aer-MF0065-Bifidobacterium shunt
+Collinsella_aerofaciens	MF0022	Col_aer	galacturonate degradation I	Col_aer-MF0022-galacturonate degradation I
+Collinsella_aerofaciens	MF00025	Col_aer	Tyrosine biosynthesis (chorismate to tyrosine)	Col_aer-MF00025-Tyrosine biosynthesis (chorismate to tyrosine)
+Collinsella_aerofaciens	MF00026	Col_aer	Histidine biosynthesis (PRPP to histidine)	Col_aer-MF00026-Histidine biosynthesis (PRPP to histidine)
+Collinsella_aerofaciens	MF0018	Col_aer	mannose degradation	Col_aer-MF0018-mannose degradation
+Collinsella_aerofaciens	MF00021	Col_aer	Cysteine biosynthesis (serine to cysteine)	Col_aer-MF00021-Cysteine biosynthesis (serine to cysteine)
+Collinsella_aerofaciens	MF00020	Col_aer	Serine biosynthesis (glycerate-3P to serine)	Col_aer-MF00020-Serine biosynthesis (glycerate-3P to serine)
+Collinsella_aerofaciens	MF0074	Col_aer	pyruvate:formate lyase	Col_aer-MF0074-pyruvate:formate lyase
+Collinsella_aerofaciens	MF0073	Col_aer	pyruvate:ferredoxin oxidoreductase	Col_aer-MF0073-pyruvate:ferredoxin oxidoreductase
+Collinsella_aerofaciens	MGB044	Col_aer	Acetate synthesis II	Col_aer-MGB044-Acetate synthesis II
+Collinsella_aerofaciens	MF0071	Col_aer	pentose phosphate pathway (non-oxidative branch)	Col_aer-MF0071-pentose phosphate pathway (non-oxidative branch)
+Collinsella_aerofaciens	MGB045	Col_aer	Acetate synthesis III	Col_aer-MGB045-Acetate synthesis III
+Collinsella_aerofaciens	MF00609	Col_aer	Cysteine biosynthesis  (methionine to cysteine)	Col_aer-MF00609-Cysteine biosynthesis  (methionine to cysteine)
+Collinsella_aerofaciens	MF0078	Col_aer	lactaldehyde degradation	Col_aer-MF0078-lactaldehyde degradation
+Collinsella_aerofaciens	MF0079	Col_aer	lactate consumption I	Col_aer-MF0079-lactate consumption I
+Collinsella_aerofaciens	MF00526	Col_aer	Lysine biosynthesis (DAP dehydrogenase pathway/ aspartate to lysine)	Col_aer-MF00526-Lysine biosynthesis (DAP dehydrogenase pathway/ aspartate to lysine)
+Collinsella_aerofaciens	MF00845	Col_aer	Arginine biosynthesis (glutamate to acetylcitrulline to arginine)	Col_aer-MF00845-Arginine biosynthesis (glutamate to acetylcitrulline to arginine)
+Collinsella_aerofaciens	MF0033	Col_aer	alanine degradation I	Col_aer-MF0033-alanine degradation I
+Collinsella_aerofaciens	MF00527	Col_aer	Lysine biosynthesis (DAP aminotransferase pathway/ aspartate to lysine)	Col_aer-MF00527-Lysine biosynthesis (DAP aminotransferase pathway/ aspartate to lysine)
+Collinsella_aerofaciens	MF00018	Col_aer	Threonine biosynthesis (aspartate to homoserine to threonine)	Col_aer-MF00018-Threonine biosynthesis (aspartate to homoserine to threonine)
+Collinsella_aerofaciens	MF00019	Col_aer	Valine or isoleucine biosynthesis (pyruvate to valine or 2-oxobutanoate to isoleucine)	Col_aer-MF00019-Valine or isoleucine biosynthesis (pyruvate to valine or 2-oxobutanoate to isoleucine)
+Collinsella_aerofaciens	MF00016	Col_aer	Lysine biosynthesis (succinyl-DAP pathway/aspartate to lysine)	Col_aer-MF00016-Lysine biosynthesis (succinyl-DAP pathway/aspartate to lysine)
+Collinsella_aerofaciens	MF00017	Col_aer	Methionine biosynthesis (apartate to homoserine to methionine)	Col_aer-MF00017-Methionine biosynthesis (apartate to homoserine to methionine)
+Collinsella_aerofaciens	MF00015	Col_aer	Proline biosynthesis (glutamate to proline)	Col_aer-MF00015-Proline biosynthesis (glutamate to proline)
+Collinsella_aerofaciens	MF0106	Col_aer	1,2 propnaediol production I (lactaldehyde, curated)	Col_aer-MF0106-1,2 propnaediol production I (lactaldehyde, curated)
+Collinsella_aerofaciens	MF0049	Col_aer	threonine degradation I	Col_aer-MF0049-threonine degradation I
+Collinsella_aerofaciens	MF0006	Col_aer	lactose degradation	Col_aer-MF0006-lactose degradation
+Collinsella_aerofaciens	MF0047	Col_aer	glutamine degradation II	Col_aer-MF0047-glutamine degradation II
+Collinsella_aerofaciens	MF0048	Col_aer	serine degradation	Col_aer-MF0048-serine degradation
+Collinsella_aerofaciens	MF0045	Col_aer	cysteine degradation II	Col_aer-MF0045-cysteine degradation II
+Collinsella_aerofaciens	MF0002	Col_aer	fructan degradation (curated, FOS)	Col_aer-MF0002-fructan degradation (curated, FOS)
+Collinsella_aerofaciens	MF0044	Col_aer	cysteine degradation I	Col_aer-MF0044-cysteine degradation I
+Collinsella_aerofaciens	MF00525	Col_aer	Lysine biosynthesis (acetyl-DAP pathway/ aspartate to lysine)	Col_aer-MF00525-Lysine biosynthesis (acetyl-DAP pathway/ aspartate to lysine)
+Collinsella_aerofaciens	MF00844	Col_aer	Arginine biosynthesis (ornithine to arginine)	Col_aer-MF00844-Arginine biosynthesis (ornithine to arginine)
+Collinsella_aerofaciens	MF0050	Col_aer	threonine degradation II	Col_aer-MF0050-threonine degradation II
+Collinsella_aerofaciens	MF0051	Col_aer	arginine degradation I	Col_aer-MF0051-arginine degradation I
+Collinsella_aerofaciens	MF0092	Col_aer	lactate production	Col_aer-MF0092-lactate production
+Collinsella_aerofaciens	MF0090	Col_aer	ethanol production I	Col_aer-MF0090-ethanol production I
+Collinsella_aerofaciens	MF0091	Col_aer	ethanol production II	Col_aer-MF0091-ethanol production II
+Collinsella_aerofaciens	MF0017	Col_aer	galactose degradation	Col_aer-MF0017-galactose degradation
+Collinsella_aerofaciens	MF0015	Col_aer	fructose degradation	Col_aer-MF0015-fructose degradation
+Collinsella_aerofaciens	MF0013	Col_aer	allose degradation	Col_aer-MF0013-allose degradation
+Collinsella_aerofaciens	MF0010	Col_aer	sucrose degradation I	Col_aer-MF0010-sucrose degradation I
+Collinsella_aerofaciens	MF0054	Col_aer	arginine degradation IV	Col_aer-MF0054-arginine degradation IV
+Collinsella_aerofaciens	MF0011	Col_aer	sucrose degradation II	Col_aer-MF0011-sucrose degradation II
+Collinsella_aerofaciens	MF0055	Col_aer	arginine degradation V	Col_aer-MF0055-arginine degradation V
+Collinsella_aerofaciens	MF0007	Col_aer	lactose and galactose degradation	Col_aer-MF0007-lactose and galactose degradation
+Collinsella_aerofaciens	MF00075	Col_aer	acetate to acetyl-CoA II	Col_aer-MF00075-acetate to acetyl-CoA II
+Faecalibacterium_prausnitzii	MF0028	Fae_pra	aspartate degradation I	Fae_pra-MF0028-aspartate degradation I
+Faecalibacterium_prausnitzii	MF0105	Fae_pra	cellobiose degradation I (curated)	Fae_pra-MF0105-cellobiose degradation I (curated)
+Faecalibacterium_prausnitzii	MF0026	Fae_pra	tyrosine degradation I	Fae_pra-MF0026-tyrosine degradation I
+Faecalibacterium_prausnitzii	MF0067	Fae_pra	glycolysis (preparatory phase)	Fae_pra-MF0067-glycolysis (preparatory phase)
+Faecalibacterium_prausnitzii	MF0068	Fae_pra	glycolysis (pay-off phase)	Fae_pra-MF0068-glycolysis (pay-off phase)
+Faecalibacterium_prausnitzii	MF0065	Fae_pra	Bifidobacterium shunt	Fae_pra-MF0065-Bifidobacterium shunt
+Faecalibacterium_prausnitzii	MF0022	Fae_pra	galacturonate degradation I	Fae_pra-MF0022-galacturonate degradation I
+Faecalibacterium_prausnitzii	MF00025	Fae_pra	Tyrosine biosynthesis (chorismate to tyrosine)	Fae_pra-MF00025-Tyrosine biosynthesis (chorismate to tyrosine)
+Faecalibacterium_prausnitzii	MF00026	Fae_pra	Histidine biosynthesis (PRPP to histidine)	Fae_pra-MF00026-Histidine biosynthesis (PRPP to histidine)
+Faecalibacterium_prausnitzii	MF00021	Fae_pra	Cysteine biosynthesis (serine to cysteine)	Fae_pra-MF00021-Cysteine biosynthesis (serine to cysteine)
+Faecalibacterium_prausnitzii	MF00020	Fae_pra	Serine biosynthesis (glycerate-3P to serine)	Fae_pra-MF00020-Serine biosynthesis (glycerate-3P to serine)
+Faecalibacterium_prausnitzii	MF0074	Fae_pra	pyruvate:formate lyase	Fae_pra-MF0074-pyruvate:formate lyase
+Faecalibacterium_prausnitzii	MF0073	Fae_pra	pyruvate:ferredoxin oxidoreductase	Fae_pra-MF0073-pyruvate:ferredoxin oxidoreductase
+Faecalibacterium_prausnitzii	MGB044	Fae_pra	Acetate synthesis II	Fae_pra-MGB044-Acetate synthesis II
+Faecalibacterium_prausnitzii	MF0071	Fae_pra	pentose phosphate pathway (non-oxidative branch)	Fae_pra-MF0071-pentose phosphate pathway (non-oxidative branch)
+Faecalibacterium_prausnitzii	MGB045	Fae_pra	Acetate synthesis III	Fae_pra-MGB045-Acetate synthesis III
+Faecalibacterium_prausnitzii	MF0038	Fae_pra	methionine degradation I	Fae_pra-MF0038-methionine degradation I
+Faecalibacterium_prausnitzii	MF00609	Fae_pra	Cysteine biosynthesis  (methionine to cysteine)	Fae_pra-MF00609-Cysteine biosynthesis  (methionine to cysteine)
+Faecalibacterium_prausnitzii	MF0078	Fae_pra	lactaldehyde degradation	Fae_pra-MF0078-lactaldehyde degradation
+Faecalibacterium_prausnitzii	MF00526	Fae_pra	Lysine biosynthesis (DAP dehydrogenase pathway/ aspartate to lysine)	Fae_pra-MF00526-Lysine biosynthesis (DAP dehydrogenase pathway/ aspartate to lysine)
+Faecalibacterium_prausnitzii	MF00845	Fae_pra	Arginine biosynthesis (glutamate to acetylcitrulline to arginine)	Fae_pra-MF00845-Arginine biosynthesis (glutamate to acetylcitrulline to arginine)
+Faecalibacterium_prausnitzii	MF0033	Fae_pra	alanine degradation I	Fae_pra-MF0033-alanine degradation I
+Faecalibacterium_prausnitzii	MF00527	Fae_pra	Lysine biosynthesis (DAP aminotransferase pathway/ aspartate to lysine)	Fae_pra-MF00527-Lysine biosynthesis (DAP aminotransferase pathway/ aspartate to lysine)
+Faecalibacterium_prausnitzii	MF00018	Fae_pra	Threonine biosynthesis (aspartate to homoserine to threonine)	Fae_pra-MF00018-Threonine biosynthesis (aspartate to homoserine to threonine)
+Faecalibacterium_prausnitzii	MF00019	Fae_pra	Valine or isoleucine biosynthesis (pyruvate to valine or 2-oxobutanoate to isoleucine)	Fae_pra-MF00019-Valine or isoleucine biosynthesis (pyruvate to valine or 2-oxobutanoate to isoleucine)
+Faecalibacterium_prausnitzii	MF00016	Fae_pra	Lysine biosynthesis (succinyl-DAP pathway/aspartate to lysine)	Fae_pra-MF00016-Lysine biosynthesis (succinyl-DAP pathway/aspartate to lysine)
+Faecalibacterium_prausnitzii	MF00017	Fae_pra	Methionine biosynthesis (apartate to homoserine to methionine)	Fae_pra-MF00017-Methionine biosynthesis (apartate to homoserine to methionine)
+Faecalibacterium_prausnitzii	MF00015	Fae_pra	Proline biosynthesis (glutamate to proline)	Fae_pra-MF00015-Proline biosynthesis (glutamate to proline)
+Faecalibacterium_prausnitzii	MF0106	Fae_pra	1,2 propnaediol production I (lactaldehyde, curated)	Fae_pra-MF0106-1,2 propnaediol production I (lactaldehyde, curated)
+Faecalibacterium_prausnitzii	MF0107	Fae_pra	1,2 propnaediol production I (Hydroxyacetone, curated)	Fae_pra-MF0107-1,2 propnaediol production I (Hydroxyacetone, curated)
+Faecalibacterium_prausnitzii	MF00570	Fae_pra	Isoleucine biosynthesis (threonine to 2-oxobutanoate to isoleucine)	Fae_pra-MF00570-Isoleucine biosynthesis (threonine to 2-oxobutanoate to isoleucine)
+Faecalibacterium_prausnitzii	MF0005	Fae_pra	starch degradation	Fae_pra-MF0005-starch degradation
+Faecalibacterium_prausnitzii	MF0049	Fae_pra	threonine degradation I	Fae_pra-MF0049-threonine degradation I
+Faecalibacterium_prausnitzii	MF0006	Fae_pra	lactose degradation	Fae_pra-MF0006-lactose degradation
+Faecalibacterium_prausnitzii	MF0003	Fae_pra	pectin degradation I	Fae_pra-MF0003-pectin degradation I
+Faecalibacterium_prausnitzii	MF0047	Fae_pra	glutamine degradation II	Fae_pra-MF0047-glutamine degradation II
+Faecalibacterium_prausnitzii	MF0004	Fae_pra	pectin degradation II	Fae_pra-MF0004-pectin degradation II
+Faecalibacterium_prausnitzii	MF0048	Fae_pra	serine degradation	Fae_pra-MF0048-serine degradation
+Faecalibacterium_prausnitzii	MF0045	Fae_pra	cysteine degradation II	Fae_pra-MF0045-cysteine degradation II
+Faecalibacterium_prausnitzii	MF0002	Fae_pra	fructan degradation (curated, FOS)	Fae_pra-MF0002-fructan degradation (curated, FOS)
+Faecalibacterium_prausnitzii	MF0087	Fae_pra	acetyl-CoA to crotonyl-CoA	Fae_pra-MF0087-acetyl-CoA to crotonyl-CoA
+Faecalibacterium_prausnitzii	MF0044	Fae_pra	cysteine degradation I	Fae_pra-MF0044-cysteine degradation I
+Faecalibacterium_prausnitzii	MF00525	Fae_pra	Lysine biosynthesis (acetyl-DAP pathway/ aspartate to lysine)	Fae_pra-MF00525-Lysine biosynthesis (acetyl-DAP pathway/ aspartate to lysine)
+Faecalibacterium_prausnitzii	MF00844	Fae_pra	Arginine biosynthesis (ornithine to arginine)	Fae_pra-MF00844-Arginine biosynthesis (ornithine to arginine)
+Faecalibacterium_prausnitzii	MF0096	Fae_pra	succinate production	Fae_pra-MF0096-succinate production
+Faecalibacterium_prausnitzii	MF0050	Fae_pra	threonine degradation II	Fae_pra-MF0050-threonine degradation II
+Faecalibacterium_prausnitzii	MF0051	Fae_pra	arginine degradation I	Fae_pra-MF0051-arginine degradation I
+Faecalibacterium_prausnitzii	MF0017	Fae_pra	galactose degradation	Fae_pra-MF0017-galactose degradation
+Faecalibacterium_prausnitzii	MF0015	Fae_pra	fructose degradation	Fae_pra-MF0015-fructose degradation
+Faecalibacterium_prausnitzii	MF0013	Fae_pra	allose degradation	Fae_pra-MF0013-allose degradation
+Faecalibacterium_prausnitzii	MF0010	Fae_pra	sucrose degradation I	Fae_pra-MF0010-sucrose degradation I
+Faecalibacterium_prausnitzii	MF0054	Fae_pra	arginine degradation IV	Fae_pra-MF0054-arginine degradation IV
+Faecalibacterium_prausnitzii	MF0011	Fae_pra	sucrose degradation II	Fae_pra-MF0011-sucrose degradation II
+Faecalibacterium_prausnitzii	MF0009	Fae_pra	melibiose degradation	Fae_pra-MF0009-melibiose degradation
+Faecalibacterium_prausnitzii	MF00075	Fae_pra	acetate to acetyl-CoA II	Fae_pra-MF00075-acetate to acetyl-CoA II
+Coprococcus_catus	MF0061	Cop_cat	glycerol degradation II	Cop_cat-MF0061-glycerol degradation II
+Coprococcus_catus	MF0080	Cop_cat	lactate consumption II	Cop_cat-MF0080-lactate consumption II
+Coprococcus_catus	MF0104	Cop_cat	lactate consumption III (lctABCDEF, Curated)	Cop_cat-MF0104-lactate consumption III (lctABCDEF, Curated)
+Coprococcus_catus	MF0028	Cop_cat	aspartate degradation I	Cop_cat-MF0028-aspartate degradation I
+Coprococcus_catus	MF0047	Cop_cat	glutamine degradation II	Cop_cat-MF0047-glutamine degradation II
+Coprococcus_catus	MF0026	Cop_cat	tyrosine degradation I	Cop_cat-MF0026-tyrosine degradation I
+Coprococcus_catus	MF0048	Cop_cat	serine degradation	Cop_cat-MF0048-serine degradation
+Coprococcus_catus	MF0045	Cop_cat	cysteine degradation II	Cop_cat-MF0045-cysteine degradation II
+Coprococcus_catus	MF0067	Cop_cat	glycolysis (preparatory phase)	Cop_cat-MF0067-glycolysis (preparatory phase)
+Coprococcus_catus	MF0089	Cop_cat	butyrate production II	Cop_cat-MF0089-butyrate production II
+Coprococcus_catus	MF0002	Cop_cat	fructan degradation (curated, FOS)	Cop_cat-MF0002-fructan degradation (curated, FOS)
+Coprococcus_catus	MF0068	Cop_cat	glycolysis (pay-off phase)	Cop_cat-MF0068-glycolysis (pay-off phase)
+Coprococcus_catus	MF0087	Cop_cat	acetyl-CoA to crotonyl-CoA	Cop_cat-MF0087-acetyl-CoA to crotonyl-CoA
+Coprococcus_catus	MF00021	Cop_cat	Cysteine biosynthesis (serine to cysteine)	Cop_cat-MF00021-Cysteine biosynthesis (serine to cysteine)
+Coprococcus_catus	MF0094	Cop_cat	propionate production II	Cop_cat-MF0094-propionate production II
+Coprococcus_catus	MF0051	Cop_cat	arginine degradation I	Cop_cat-MF0051-arginine degradation I
+Coprococcus_catus	MF0073	Cop_cat	pyruvate:ferredoxin oxidoreductase	Cop_cat-MF0073-pyruvate:ferredoxin oxidoreductase
+Coprococcus_catus	MGB044	Cop_cat	Acetate synthesis II	Cop_cat-MGB044-Acetate synthesis II
+Coprococcus_catus	MF0071	Cop_cat	pentose phosphate pathway (non-oxidative branch)	Cop_cat-MF0071-pentose phosphate pathway (non-oxidative branch)
+Coprococcus_catus	MGB045	Cop_cat	Acetate synthesis III	Cop_cat-MGB045-Acetate synthesis III
+Coprococcus_catus	MF0014	Cop_cat	arabinose degradation	Cop_cat-MF0014-arabinose degradation
+Coprococcus_catus	MF0015	Cop_cat	fructose degradation	Cop_cat-MF0015-fructose degradation
+Coprococcus_catus	MF0054	Cop_cat	arginine degradation IV	Cop_cat-MF0054-arginine degradation IV
+Coprococcus_catus	MF0033	Cop_cat	alanine degradation I	Cop_cat-MF0033-alanine degradation I
+Coprococcus_catus	MF00019	Cop_cat	Valine or isoleucine biosynthesis (pyruvate to valine or 2-oxobutanoate to isoleucine)	Cop_cat-MF00019-Valine or isoleucine biosynthesis (pyruvate to valine or 2-oxobutanoate to isoleucine)
+Coprococcus_catus	MF00015	Cop_cat	Proline biosynthesis (glutamate to proline)	Cop_cat-MF00015-Proline biosynthesis (glutamate to proline)
+Coprococcus_catus	MF00570	Cop_cat	Isoleucine biosynthesis (threonine to 2-oxobutanoate to isoleucine)	Cop_cat-MF00570-Isoleucine biosynthesis (threonine to 2-oxobutanoate to isoleucine)
+Coprococcus_catus	MF00075	Cop_cat	acetate to acetyl-CoA II	Cop_cat-MF00075-acetate to acetyl-CoA II
+Ruminococcus_bromii	MF0005	Rum_bro	starch degradation	Rum_bro-MF0005-starch degradation
+Ruminococcus_bromii	MF0049	Rum_bro	threonine degradation I	Rum_bro-MF0049-threonine degradation I
+Ruminococcus_bromii	MF0047	Rum_bro	glutamine degradation II	Rum_bro-MF0047-glutamine degradation II
+Ruminococcus_bromii	MF0102	Rum_bro	sulfate reduction (dissimilatory)	Rum_bro-MF0102-sulfate reduction (dissimilatory)
+Ruminococcus_bromii	MF0026	Rum_bro	tyrosine degradation I	Rum_bro-MF0026-tyrosine degradation I
+Ruminococcus_bromii	MF0067	Rum_bro	glycolysis (preparatory phase)	Rum_bro-MF0067-glycolysis (preparatory phase)
+Ruminococcus_bromii	MF0002	Rum_bro	fructan degradation (curated, FOS)	Rum_bro-MF0002-fructan degradation (curated, FOS)
+Ruminococcus_bromii	MF0068	Rum_bro	glycolysis (pay-off phase)	Rum_bro-MF0068-glycolysis (pay-off phase)
+Ruminococcus_bromii	MF00525	Rum_bro	Lysine biosynthesis (acetyl-DAP pathway/ aspartate to lysine)	Rum_bro-MF00525-Lysine biosynthesis (acetyl-DAP pathway/ aspartate to lysine)
+Ruminococcus_bromii	MF00844	Rum_bro	Arginine biosynthesis (ornithine to arginine)	Rum_bro-MF00844-Arginine biosynthesis (ornithine to arginine)
+Ruminococcus_bromii	MF00025	Rum_bro	Tyrosine biosynthesis (chorismate to tyrosine)	Rum_bro-MF00025-Tyrosine biosynthesis (chorismate to tyrosine)
+Ruminococcus_bromii	MF00026	Rum_bro	Histidine biosynthesis (PRPP to histidine)	Rum_bro-MF00026-Histidine biosynthesis (PRPP to histidine)
+Ruminococcus_bromii	MF00023	Rum_bro	Tryptophan biosynthesis (chorismate to tryptophan I)	Rum_bro-MF00023-Tryptophan biosynthesis (chorismate to tryptophan I)
+Ruminococcus_bromii	MF00021	Rum_bro	Cysteine biosynthesis (serine to cysteine)	Rum_bro-MF00021-Cysteine biosynthesis (serine to cysteine)
+Ruminococcus_bromii	MF00020	Rum_bro	Serine biosynthesis (glycerate-3P to serine)	Rum_bro-MF00020-Serine biosynthesis (glycerate-3P to serine)
+Ruminococcus_bromii	MF0074	Rum_bro	pyruvate:formate lyase	Rum_bro-MF0074-pyruvate:formate lyase
+Ruminococcus_bromii	MF0075	Rum_bro	acetate to acetyl-CoA	Rum_bro-MF0075-acetate to acetyl-CoA
+Ruminococcus_bromii	MF0050	Rum_bro	threonine degradation II	Rum_bro-MF0050-threonine degradation II
+Ruminococcus_bromii	MF0073	Rum_bro	pyruvate:ferredoxin oxidoreductase	Rum_bro-MF0073-pyruvate:ferredoxin oxidoreductase
+Ruminococcus_bromii	MF0092	Rum_bro	lactate production	Rum_bro-MF0092-lactate production
+Ruminococcus_bromii	MGB044	Rum_bro	Acetate synthesis II	Rum_bro-MGB044-Acetate synthesis II
+Ruminococcus_bromii	MF0071	Rum_bro	pentose phosphate pathway (non-oxidative branch)	Rum_bro-MF0071-pentose phosphate pathway (non-oxidative branch)
+Ruminococcus_bromii	MGB045	Rum_bro	Acetate synthesis III	Rum_bro-MGB045-Acetate synthesis III
+Ruminococcus_bromii	MF0090	Rum_bro	ethanol production I	Rum_bro-MF0090-ethanol production I
+Ruminococcus_bromii	MF0091	Rum_bro	ethanol production II	Rum_bro-MF0091-ethanol production II
+Ruminococcus_bromii	MF0038	Rum_bro	methionine degradation I	Rum_bro-MF0038-methionine degradation I
+Ruminococcus_bromii	MF0015	Rum_bro	fructose degradation	Rum_bro-MF0015-fructose degradation
+Ruminococcus_bromii	MF0054	Rum_bro	arginine degradation IV	Rum_bro-MF0054-arginine degradation IV
+Ruminococcus_bromii	MF00526	Rum_bro	Lysine biosynthesis (DAP dehydrogenase pathway/ aspartate to lysine)	Rum_bro-MF00526-Lysine biosynthesis (DAP dehydrogenase pathway/ aspartate to lysine)
+Ruminococcus_bromii	MF00845	Rum_bro	Arginine biosynthesis (glutamate to acetylcitrulline to arginine)	Rum_bro-MF00845-Arginine biosynthesis (glutamate to acetylcitrulline to arginine)
+Ruminococcus_bromii	MF0033	Rum_bro	alanine degradation I	Rum_bro-MF0033-alanine degradation I
+Ruminococcus_bromii	MF00527	Rum_bro	Lysine biosynthesis (DAP aminotransferase pathway/ aspartate to lysine)	Rum_bro-MF00527-Lysine biosynthesis (DAP aminotransferase pathway/ aspartate to lysine)
+Ruminococcus_bromii	MF00018	Rum_bro	Threonine biosynthesis (aspartate to homoserine to threonine)	Rum_bro-MF00018-Threonine biosynthesis (aspartate to homoserine to threonine)
+Ruminococcus_bromii	MF00019	Rum_bro	Valine or isoleucine biosynthesis (pyruvate to valine or 2-oxobutanoate to isoleucine)	Rum_bro-MF00019-Valine or isoleucine biosynthesis (pyruvate to valine or 2-oxobutanoate to isoleucine)
+Ruminococcus_bromii	MF00016	Rum_bro	Lysine biosynthesis (succinyl-DAP pathway/aspartate to lysine)	Rum_bro-MF00016-Lysine biosynthesis (succinyl-DAP pathway/aspartate to lysine)
+Ruminococcus_bromii	MF00017	Rum_bro	Methionine biosynthesis (apartate to homoserine to methionine)	Rum_bro-MF00017-Methionine biosynthesis (apartate to homoserine to methionine)
+Ruminococcus_bromii	MF00015	Rum_bro	Proline biosynthesis (glutamate to proline)	Rum_bro-MF00015-Proline biosynthesis (glutamate to proline)
+Ruminococcus_bromii	MF00570	Rum_bro	Isoleucine biosynthesis (threonine to 2-oxobutanoate to isoleucine)	Rum_bro-MF00570-Isoleucine biosynthesis (threonine to 2-oxobutanoate to isoleucine)
+Ruminococcus_bromii	MF00075	Rum_bro	acetate to acetyl-CoA II	Rum_bro-MF00075-acetate to acetyl-CoA II
+Lachnospiraceae_bacterium	MF0061	Lac_bac	glycerol degradation II	Lac_bac-MF0061-glycerol degradation II
+Lachnospiraceae_bacterium	MF0060	Lac_bac	glycerol degradation I	Lac_bac-MF0060-glycerol degradation I
+Lachnospiraceae_bacterium	MF0028	Lac_bac	aspartate degradation I	Lac_bac-MF0028-aspartate degradation I
+Lachnospiraceae_bacterium	MF0025	Lac_bac	tryptophan degradation	Lac_bac-MF0025-tryptophan degradation
+Lachnospiraceae_bacterium	MF0026	Lac_bac	tyrosine degradation I	Lac_bac-MF0026-tyrosine degradation I
+Lachnospiraceae_bacterium	MF0067	Lac_bac	glycolysis (preparatory phase)	Lac_bac-MF0067-glycolysis (preparatory phase)
+Lachnospiraceae_bacterium	MF0068	Lac_bac	glycolysis (pay-off phase)	Lac_bac-MF0068-glycolysis (pay-off phase)
+Lachnospiraceae_bacterium	MF0065	Lac_bac	Bifidobacterium shunt	Lac_bac-MF0065-Bifidobacterium shunt
+Lachnospiraceae_bacterium	MF0022	Lac_bac	galacturonate degradation I	Lac_bac-MF0022-galacturonate degradation I
+Lachnospiraceae_bacterium	MF00025	Lac_bac	Tyrosine biosynthesis (chorismate to tyrosine)	Lac_bac-MF00025-Tyrosine biosynthesis (chorismate to tyrosine)
+Lachnospiraceae_bacterium	MF00026	Lac_bac	Histidine biosynthesis (PRPP to histidine)	Lac_bac-MF00026-Histidine biosynthesis (PRPP to histidine)
+Lachnospiraceae_bacterium	MF0018	Lac_bac	mannose degradation	Lac_bac-MF0018-mannose degradation
+Lachnospiraceae_bacterium	MF00021	Lac_bac	Cysteine biosynthesis (serine to cysteine)	Lac_bac-MF00021-Cysteine biosynthesis (serine to cysteine)
+Lachnospiraceae_bacterium	MF00020	Lac_bac	Serine biosynthesis (glycerate-3P to serine)	Lac_bac-MF00020-Serine biosynthesis (glycerate-3P to serine)
+Lachnospiraceae_bacterium	MF0074	Lac_bac	pyruvate:formate lyase	Lac_bac-MF0074-pyruvate:formate lyase
+Lachnospiraceae_bacterium	MF0072	Lac_bac	pyruvate dehydrogenase complex	Lac_bac-MF0072-pyruvate dehydrogenase complex
+Lachnospiraceae_bacterium	MF0073	Lac_bac	pyruvate:ferredoxin oxidoreductase	Lac_bac-MF0073-pyruvate:ferredoxin oxidoreductase
+Lachnospiraceae_bacterium	MGB044	Lac_bac	Acetate synthesis II	Lac_bac-MGB044-Acetate synthesis II
+Lachnospiraceae_bacterium	MF0071	Lac_bac	pentose phosphate pathway (non-oxidative branch)	Lac_bac-MF0071-pentose phosphate pathway (non-oxidative branch)
+Lachnospiraceae_bacterium	MGB045	Lac_bac	Acetate synthesis III	Lac_bac-MGB045-Acetate synthesis III
+Lachnospiraceae_bacterium	MF0038	Lac_bac	methionine degradation I	Lac_bac-MF0038-methionine degradation I
+Lachnospiraceae_bacterium	MF0036	Lac_bac	isoleucine degradation	Lac_bac-MF0036-isoleucine degradation
+Lachnospiraceae_bacterium	MF0037	Lac_bac	leucine degradation	Lac_bac-MF0037-leucine degradation
+Lachnospiraceae_bacterium	MF0035	Lac_bac	glycine degradation	Lac_bac-MF0035-glycine degradation
+Lachnospiraceae_bacterium	MF0076	Lac_bac	4-aminobutyrate degradation	Lac_bac-MF0076-4-aminobutyrate degradation
+Lachnospiraceae_bacterium	MF00526	Lac_bac	Lysine biosynthesis (DAP dehydrogenase pathway/ aspartate to lysine)	Lac_bac-MF00526-Lysine biosynthesis (DAP dehydrogenase pathway/ aspartate to lysine)
+Lachnospiraceae_bacterium	MF00845	Lac_bac	Arginine biosynthesis (glutamate to acetylcitrulline to arginine)	Lac_bac-MF00845-Arginine biosynthesis (glutamate to acetylcitrulline to arginine)
+Lachnospiraceae_bacterium	MF0033	Lac_bac	alanine degradation I	Lac_bac-MF0033-alanine degradation I
+Lachnospiraceae_bacterium	MF00527	Lac_bac	Lysine biosynthesis (DAP aminotransferase pathway/ aspartate to lysine)	Lac_bac-MF00527-Lysine biosynthesis (DAP aminotransferase pathway/ aspartate to lysine)
+Lachnospiraceae_bacterium	MF00018	Lac_bac	Threonine biosynthesis (aspartate to homoserine to threonine)	Lac_bac-MF00018-Threonine biosynthesis (aspartate to homoserine to threonine)
+Lachnospiraceae_bacterium	MF00019	Lac_bac	Valine or isoleucine biosynthesis (pyruvate to valine or 2-oxobutanoate to isoleucine)	Lac_bac-MF00019-Valine or isoleucine biosynthesis (pyruvate to valine or 2-oxobutanoate to isoleucine)
+Lachnospiraceae_bacterium	MF00016	Lac_bac	Lysine biosynthesis (succinyl-DAP pathway/aspartate to lysine)	Lac_bac-MF00016-Lysine biosynthesis (succinyl-DAP pathway/aspartate to lysine)
+Lachnospiraceae_bacterium	MF00017	Lac_bac	Methionine biosynthesis (apartate to homoserine to methionine)	Lac_bac-MF00017-Methionine biosynthesis (apartate to homoserine to methionine)
+Lachnospiraceae_bacterium	MF00015	Lac_bac	Proline biosynthesis (glutamate to proline)	Lac_bac-MF00015-Proline biosynthesis (glutamate to proline)
+Lachnospiraceae_bacterium	MF0029	Lac_bac	aspartate degradation II	Lac_bac-MF0029-aspartate degradation II
+Lachnospiraceae_bacterium	MF0106	Lac_bac	1,2 propnaediol production I (lactaldehyde, curated)	Lac_bac-MF0106-1,2 propnaediol production I (lactaldehyde, curated)
+Lachnospiraceae_bacterium	MF0107	Lac_bac	1,2 propnaediol production I (Hydroxyacetone, curated)	Lac_bac-MF0107-1,2 propnaediol production I (Hydroxyacetone, curated)
+Lachnospiraceae_bacterium	MF00570	Lac_bac	Isoleucine biosynthesis (threonine to 2-oxobutanoate to isoleucine)	Lac_bac-MF00570-Isoleucine biosynthesis (threonine to 2-oxobutanoate to isoleucine)
+Lachnospiraceae_bacterium	MF0083	Lac_bac	succinate consumption	Lac_bac-MF0083-succinate consumption
+Lachnospiraceae_bacterium	MF0080	Lac_bac	lactate consumption II	Lac_bac-MF0080-lactate consumption II
+Lachnospiraceae_bacterium	MF0049	Lac_bac	threonine degradation I	Lac_bac-MF0049-threonine degradation I
+Lachnospiraceae_bacterium	MF0006	Lac_bac	lactose degradation	Lac_bac-MF0006-lactose degradation
+Lachnospiraceae_bacterium	MF0047	Lac_bac	glutamine degradation II	Lac_bac-MF0047-glutamine degradation II
+Lachnospiraceae_bacterium	MF0048	Lac_bac	serine degradation	Lac_bac-MF0048-serine degradation
+Lachnospiraceae_bacterium	MF0045	Lac_bac	cysteine degradation II	Lac_bac-MF0045-cysteine degradation II
+Lachnospiraceae_bacterium	MF0089	Lac_bac	butyrate production II	Lac_bac-MF0089-butyrate production II
+Lachnospiraceae_bacterium	MF0002	Lac_bac	fructan degradation (curated, FOS)	Lac_bac-MF0002-fructan degradation (curated, FOS)
+Lachnospiraceae_bacterium	MF0087	Lac_bac	acetyl-CoA to crotonyl-CoA	Lac_bac-MF0087-acetyl-CoA to crotonyl-CoA
+Lachnospiraceae_bacterium	MF0044	Lac_bac	cysteine degradation I	Lac_bac-MF0044-cysteine degradation I
+Lachnospiraceae_bacterium	MF0088	Lac_bac	butyrate production I	Lac_bac-MF0088-butyrate production I
+Lachnospiraceae_bacterium	MF00525	Lac_bac	Lysine biosynthesis (acetyl-DAP pathway/ aspartate to lysine)	Lac_bac-MF00525-Lysine biosynthesis (acetyl-DAP pathway/ aspartate to lysine)
+Lachnospiraceae_bacterium	MF00844	Lac_bac	Arginine biosynthesis (ornithine to arginine)	Lac_bac-MF00844-Arginine biosynthesis (ornithine to arginine)
+Lachnospiraceae_bacterium	MF0096	Lac_bac	succinate production	Lac_bac-MF0096-succinate production
+Lachnospiraceae_bacterium	MF0050	Lac_bac	threonine degradation II	Lac_bac-MF0050-threonine degradation II
+Lachnospiraceae_bacterium	MF0094	Lac_bac	propionate production II	Lac_bac-MF0094-propionate production II
+Lachnospiraceae_bacterium	MF0051	Lac_bac	arginine degradation I	Lac_bac-MF0051-arginine degradation I
+Lachnospiraceae_bacterium	MF0095	Lac_bac	propionate production III (fromGBMs)	Lac_bac-MF0095-propionate production III (fromGBMs)
+Lachnospiraceae_bacterium	MF0092	Lac_bac	lactate production	Lac_bac-MF0092-lactate production
+Lachnospiraceae_bacterium	MF0013	Lac_bac	allose degradation	Lac_bac-MF0013-allose degradation
+Lachnospiraceae_bacterium	MF0057	Lac_bac	lysine degradation I	Lac_bac-MF0057-lysine degradation I
+Lachnospiraceae_bacterium	MF0010	Lac_bac	sucrose degradation I	Lac_bac-MF0010-sucrose degradation I
+Lachnospiraceae_bacterium	MF0054	Lac_bac	arginine degradation IV	Lac_bac-MF0054-arginine degradation IV
+Lachnospiraceae_bacterium	MF0011	Lac_bac	sucrose degradation II	Lac_bac-MF0011-sucrose degradation II
+Lachnospiraceae_bacterium	MF0055	Lac_bac	arginine degradation V	Lac_bac-MF0055-arginine degradation V
+Lachnospiraceae_bacterium	MF0009	Lac_bac	melibiose degradation	Lac_bac-MF0009-melibiose degradation
+Lachnospiraceae_bacterium	MF00075	Lac_bac	acetate to acetyl-CoA II	Lac_bac-MF00075-acetate to acetyl-CoA II
+Bifidobacterium_adolescentis	MF0020	Bif_ado	ribose degradation	Bif_ado-MF0020-ribose degradation
+Bifidobacterium_adolescentis	MF0028	Bif_ado	aspartate degradation I	Bif_ado-MF0028-aspartate degradation I
+Bifidobacterium_adolescentis	MF0105	Bif_ado	cellobiose degradation I (curated)	Bif_ado-MF0105-cellobiose degradation I (curated)
+Bifidobacterium_adolescentis	MF0026	Bif_ado	tyrosine degradation I	Bif_ado-MF0026-tyrosine degradation I
+Bifidobacterium_adolescentis	MF0103	Bif_ado	mucin degradation	Bif_ado-MF0103-mucin degradation
+Bifidobacterium_adolescentis	MF0067	Bif_ado	glycolysis (preparatory phase)	Bif_ado-MF0067-glycolysis (preparatory phase)
+Bifidobacterium_adolescentis	MF0068	Bif_ado	glycolysis (pay-off phase)	Bif_ado-MF0068-glycolysis (pay-off phase)
+Bifidobacterium_adolescentis	MF0065	Bif_ado	Bifidobacterium shunt	Bif_ado-MF0065-Bifidobacterium shunt
+Bifidobacterium_adolescentis	MF0066	Bif_ado	Entner-Doudoroff pathway	Bif_ado-MF0066-Entner-Doudoroff pathway
+Bifidobacterium_adolescentis	MF00025	Bif_ado	Tyrosine biosynthesis (chorismate to tyrosine)	Bif_ado-MF00025-Tyrosine biosynthesis (chorismate to tyrosine)
+Bifidobacterium_adolescentis	MF00026	Bif_ado	Histidine biosynthesis (PRPP to histidine)	Bif_ado-MF00026-Histidine biosynthesis (PRPP to histidine)
+Bifidobacterium_adolescentis	MF00024	Bif_ado	Phenylalanine biosynthesis (chorismate to phenylalanine)	Bif_ado-MF00024-Phenylalanine biosynthesis (chorismate to phenylalanine)
+Bifidobacterium_adolescentis	MF00020	Bif_ado	Serine biosynthesis (glycerate-3P to serine)	Bif_ado-MF00020-Serine biosynthesis (glycerate-3P to serine)
+Bifidobacterium_adolescentis	MF0074	Bif_ado	pyruvate:formate lyase	Bif_ado-MF0074-pyruvate:formate lyase
+Bifidobacterium_adolescentis	MF0070	Bif_ado	pentose phosphate pathway (oxidative phase)	Bif_ado-MF0070-pentose phosphate pathway (oxidative phase)
+Bifidobacterium_adolescentis	MGB044	Bif_ado	Acetate synthesis II	Bif_ado-MGB044-Acetate synthesis II
+Bifidobacterium_adolescentis	MF0071	Bif_ado	pentose phosphate pathway (non-oxidative branch)	Bif_ado-MF0071-pentose phosphate pathway (non-oxidative branch)
+Bifidobacterium_adolescentis	MGB045	Bif_ado	Acetate synthesis III	Bif_ado-MGB045-Acetate synthesis III
+Bifidobacterium_adolescentis	MF00609	Bif_ado	Cysteine biosynthesis  (methionine to cysteine)	Bif_ado-MF00609-Cysteine biosynthesis  (methionine to cysteine)
+Bifidobacterium_adolescentis	MF0078	Bif_ado	lactaldehyde degradation	Bif_ado-MF0078-lactaldehyde degradation
+Bifidobacterium_adolescentis	MF00526	Bif_ado	Lysine biosynthesis (DAP dehydrogenase pathway/ aspartate to lysine)	Bif_ado-MF00526-Lysine biosynthesis (DAP dehydrogenase pathway/ aspartate to lysine)
+Bifidobacterium_adolescentis	MF00845	Bif_ado	Arginine biosynthesis (glutamate to acetylcitrulline to arginine)	Bif_ado-MF00845-Arginine biosynthesis (glutamate to acetylcitrulline to arginine)
+Bifidobacterium_adolescentis	MF0033	Bif_ado	alanine degradation I	Bif_ado-MF0033-alanine degradation I
+Bifidobacterium_adolescentis	MF00527	Bif_ado	Lysine biosynthesis (DAP aminotransferase pathway/ aspartate to lysine)	Bif_ado-MF00527-Lysine biosynthesis (DAP aminotransferase pathway/ aspartate to lysine)
+Bifidobacterium_adolescentis	MF00018	Bif_ado	Threonine biosynthesis (aspartate to homoserine to threonine)	Bif_ado-MF00018-Threonine biosynthesis (aspartate to homoserine to threonine)
+Bifidobacterium_adolescentis	MF00338	Bif_ado	Cysteine biosynthesis (homocysteine plus serine to cysteine	Bif_ado-MF00338-Cysteine biosynthesis (homocysteine plus serine to cysteine
+Bifidobacterium_adolescentis	MF00019	Bif_ado	Valine or isoleucine biosynthesis (pyruvate to valine or 2-oxobutanoate to isoleucine)	Bif_ado-MF00019-Valine or isoleucine biosynthesis (pyruvate to valine or 2-oxobutanoate to isoleucine)
+Bifidobacterium_adolescentis	MF00016	Bif_ado	Lysine biosynthesis (succinyl-DAP pathway/aspartate to lysine)	Bif_ado-MF00016-Lysine biosynthesis (succinyl-DAP pathway/aspartate to lysine)
+Bifidobacterium_adolescentis	MF00017	Bif_ado	Methionine biosynthesis (apartate to homoserine to methionine)	Bif_ado-MF00017-Methionine biosynthesis (apartate to homoserine to methionine)
+Bifidobacterium_adolescentis	MF00015	Bif_ado	Proline biosynthesis (glutamate to proline)	Bif_ado-MF00015-Proline biosynthesis (glutamate to proline)
+Bifidobacterium_adolescentis	MF00570	Bif_ado	Isoleucine biosynthesis (threonine to 2-oxobutanoate to isoleucine)	Bif_ado-MF00570-Isoleucine biosynthesis (threonine to 2-oxobutanoate to isoleucine)
+Bifidobacterium_adolescentis	MF0005	Bif_ado	starch degradation	Bif_ado-MF0005-starch degradation
+Bifidobacterium_adolescentis	MF0049	Bif_ado	threonine degradation I	Bif_ado-MF0049-threonine degradation I
+Bifidobacterium_adolescentis	MF0006	Bif_ado	lactose degradation	Bif_ado-MF0006-lactose degradation
+Bifidobacterium_adolescentis	MF0047	Bif_ado	glutamine degradation II	Bif_ado-MF0047-glutamine degradation II
+Bifidobacterium_adolescentis	MF0048	Bif_ado	serine degradation	Bif_ado-MF0048-serine degradation
+Bifidobacterium_adolescentis	MF0001	Bif_ado	arabinoxylan degradation	Bif_ado-MF0001-arabinoxylan degradation
+Bifidobacterium_adolescentis	MF0045	Bif_ado	cysteine degradation II	Bif_ado-MF0045-cysteine degradation II
+Bifidobacterium_adolescentis	MF0002	Bif_ado	fructan degradation (curated, FOS)	Bif_ado-MF0002-fructan degradation (curated, FOS)
+Bifidobacterium_adolescentis	MF0043	Bif_ado	cysteine biosynthesis/homocysteine degradation	Bif_ado-MF0043-cysteine biosynthesis/homocysteine degradation
+Bifidobacterium_adolescentis	MF0044	Bif_ado	cysteine degradation I	Bif_ado-MF0044-cysteine degradation I
+Bifidobacterium_adolescentis	MF00525	Bif_ado	Lysine biosynthesis (acetyl-DAP pathway/ aspartate to lysine)	Bif_ado-MF00525-Lysine biosynthesis (acetyl-DAP pathway/ aspartate to lysine)
+Bifidobacterium_adolescentis	MF00844	Bif_ado	Arginine biosynthesis (ornithine to arginine)	Bif_ado-MF00844-Arginine biosynthesis (ornithine to arginine)
+Bifidobacterium_adolescentis	MF0096	Bif_ado	succinate production	Bif_ado-MF0096-succinate production
+Bifidobacterium_adolescentis	MF0050	Bif_ado	threonine degradation II	Bif_ado-MF0050-threonine degradation II
+Bifidobacterium_adolescentis	MF0092	Bif_ado	lactate production	Bif_ado-MF0092-lactate production
+Bifidobacterium_adolescentis	MF0090	Bif_ado	ethanol production I	Bif_ado-MF0090-ethanol production I
+Bifidobacterium_adolescentis	MF0091	Bif_ado	ethanol production II	Bif_ado-MF0091-ethanol production II
+Bifidobacterium_adolescentis	MF0017	Bif_ado	galactose degradation	Bif_ado-MF0017-galactose degradation
+Bifidobacterium_adolescentis	MF0014	Bif_ado	arabinose degradation	Bif_ado-MF0014-arabinose degradation
+Bifidobacterium_adolescentis	MF0013	Bif_ado	allose degradation	Bif_ado-MF0013-allose degradation
+Bifidobacterium_adolescentis	MF0010	Bif_ado	sucrose degradation I	Bif_ado-MF0010-sucrose degradation I
+Bifidobacterium_adolescentis	MF0054	Bif_ado	arginine degradation IV	Bif_ado-MF0054-arginine degradation IV
+Bifidobacterium_adolescentis	MF0011	Bif_ado	sucrose degradation II	Bif_ado-MF0011-sucrose degradation II
+Bifidobacterium_adolescentis	MF0009	Bif_ado	melibiose degradation	Bif_ado-MF0009-melibiose degradation
+Bifidobacterium_adolescentis	MF00075	Bif_ado	acetate to acetyl-CoA II	Bif_ado-MF00075-acetate to acetyl-CoA II
+Roseburia_intestinalis	MF0061	Ros_int	glycerol degradation II	Ros_int-MF0061-glycerol degradation II
+Roseburia_intestinalis	MF0005	Ros_int	starch degradation	Ros_int-MF0005-starch degradation
+Roseburia_intestinalis	MF0049	Ros_int	threonine degradation I	Ros_int-MF0049-threonine degradation I
+Roseburia_intestinalis	MF0104	Ros_int	lactate consumption III (lctABCDEF, Curated)	Ros_int-MF0104-lactate consumption III (lctABCDEF, Curated)
+Roseburia_intestinalis	MF0006	Ros_int	lactose degradation	Ros_int-MF0006-lactose degradation
+Roseburia_intestinalis	MF0105	Ros_int	cellobiose degradation I (curated)	Ros_int-MF0105-cellobiose degradation I (curated)
+Roseburia_intestinalis	MF0047	Ros_int	glutamine degradation II	Ros_int-MF0047-glutamine degradation II
+Roseburia_intestinalis	MF0001	Ros_int	arabinoxylan degradation	Ros_int-MF0001-arabinoxylan degradation
+Roseburia_intestinalis	MF0067	Ros_int	glycolysis (preparatory phase)	Ros_int-MF0067-glycolysis (preparatory phase)
+Roseburia_intestinalis	MF0002	Ros_int	fructan degradation (curated, FOS)	Ros_int-MF0002-fructan degradation (curated, FOS)
+Roseburia_intestinalis	MF0068	Ros_int	glycolysis (pay-off phase)	Ros_int-MF0068-glycolysis (pay-off phase)
+Roseburia_intestinalis	MF0065	Ros_int	Bifidobacterium shunt	Ros_int-MF0065-Bifidobacterium shunt
+Roseburia_intestinalis	MF0087	Ros_int	acetyl-CoA to crotonyl-CoA	Ros_int-MF0087-acetyl-CoA to crotonyl-CoA
+Roseburia_intestinalis	MF0022	Ros_int	galacturonate degradation I	Ros_int-MF0022-galacturonate degradation I
+Roseburia_intestinalis	MF0044	Ros_int	cysteine degradation I	Ros_int-MF0044-cysteine degradation I
+Roseburia_intestinalis	MF0066	Ros_int	Entner-Doudoroff pathway	Ros_int-MF0066-Entner-Doudoroff pathway
+Roseburia_intestinalis	MF00844	Ros_int	Arginine biosynthesis (ornithine to arginine)	Ros_int-MF00844-Arginine biosynthesis (ornithine to arginine)
+Roseburia_intestinalis	MF00021	Ros_int	Cysteine biosynthesis (serine to cysteine)	Ros_int-MF00021-Cysteine biosynthesis (serine to cysteine)
+Roseburia_intestinalis	MF0074	Ros_int	pyruvate:formate lyase	Ros_int-MF0074-pyruvate:formate lyase
+Roseburia_intestinalis	MF0073	Ros_int	pyruvate:ferredoxin oxidoreductase	Ros_int-MF0073-pyruvate:ferredoxin oxidoreductase
+Roseburia_intestinalis	MGB044	Ros_int	Acetate synthesis II	Ros_int-MGB044-Acetate synthesis II
+Roseburia_intestinalis	MF0071	Ros_int	pentose phosphate pathway (non-oxidative branch)	Ros_int-MF0071-pentose phosphate pathway (non-oxidative branch)
+Roseburia_intestinalis	MGB045	Ros_int	Acetate synthesis III	Ros_int-MGB045-Acetate synthesis III
+Roseburia_intestinalis	MF0017	Ros_int	galactose degradation	Ros_int-MF0017-galactose degradation
+Roseburia_intestinalis	MF0014	Ros_int	arabinose degradation	Ros_int-MF0014-arabinose degradation
+Roseburia_intestinalis	MF0015	Ros_int	fructose degradation	Ros_int-MF0015-fructose degradation
+Roseburia_intestinalis	MF0078	Ros_int	lactaldehyde degradation	Ros_int-MF0078-lactaldehyde degradation
+Roseburia_intestinalis	MF0010	Ros_int	sucrose degradation I	Ros_int-MF0010-sucrose degradation I
+Roseburia_intestinalis	MF0054	Ros_int	arginine degradation IV	Ros_int-MF0054-arginine degradation IV
+Roseburia_intestinalis	MF00526	Ros_int	Lysine biosynthesis (DAP dehydrogenase pathway/ aspartate to lysine)	Ros_int-MF00526-Lysine biosynthesis (DAP dehydrogenase pathway/ aspartate to lysine)
+Roseburia_intestinalis	MF0011	Ros_int	sucrose degradation II	Ros_int-MF0011-sucrose degradation II
+Roseburia_intestinalis	MF0055	Ros_int	arginine degradation V	Ros_int-MF0055-arginine degradation V
+Roseburia_intestinalis	MF00527	Ros_int	Lysine biosynthesis (DAP aminotransferase pathway/ aspartate to lysine)	Ros_int-MF00527-Lysine biosynthesis (DAP aminotransferase pathway/ aspartate to lysine)
+Roseburia_intestinalis	MF00018	Ros_int	Threonine biosynthesis (aspartate to homoserine to threonine)	Ros_int-MF00018-Threonine biosynthesis (aspartate to homoserine to threonine)
+Roseburia_intestinalis	MF00019	Ros_int	Valine or isoleucine biosynthesis (pyruvate to valine or 2-oxobutanoate to isoleucine)	Ros_int-MF00019-Valine or isoleucine biosynthesis (pyruvate to valine or 2-oxobutanoate to isoleucine)
+Roseburia_intestinalis	MF00017	Ros_int	Methionine biosynthesis (apartate to homoserine to methionine)	Ros_int-MF00017-Methionine biosynthesis (apartate to homoserine to methionine)
+Roseburia_intestinalis	MF0009	Ros_int	melibiose degradation	Ros_int-MF0009-melibiose degradation
+Roseburia_intestinalis	MF00015	Ros_int	Proline biosynthesis (glutamate to proline)	Ros_int-MF00015-Proline biosynthesis (glutamate to proline)
+Roseburia_intestinalis	MF0106	Ros_int	1,2 propnaediol production I (lactaldehyde, curated)	Ros_int-MF0106-1,2 propnaediol production I (lactaldehyde, curated)
+Roseburia_intestinalis	MF00570	Ros_int	Isoleucine biosynthesis (threonine to 2-oxobutanoate to isoleucine)	Ros_int-MF00570-Isoleucine biosynthesis (threonine to 2-oxobutanoate to isoleucine)
+Roseburia_intestinalis	MF00075	Ros_int	acetate to acetyl-CoA II	Ros_int-MF00075-acetate to acetyl-CoA II

@@ -1,0 +1,135 @@
+MF0001	arabinoxylan degradation
+MF00015	Proline biosynthesis (glutamate to proline)
+MF00016	Lysine biosynthesis (succinyl-DAP pathway/aspartate to lysine)
+MF00017	Methionine biosynthesis (apartate to homoserine to methionine)
+MF00018	Threonine biosynthesis (aspartate to homoserine to threonine)
+MF00019	Valine or isoleucine biosynthesis (pyruvate to valine or 2-oxobutanoate to isoleucine)
+MF0002	fructan degradation (curated, FOS)
+MF00020	Serine biosynthesis (glycerate-3P to serine)
+MF00021	Cysteine biosynthesis (serine to cysteine)
+MF00023	Tryptophan biosynthesis (chorismate to tryptophan I)
+MF00023a	Tryptophan biosynthesis (chorismate to tryptophan II)
+MF00024	Phenylalanine biosynthesis (chorismate to phenylalanine)
+MF00025	Tyrosine biosynthesis (chorismate to tyrosine)
+MF00026	Histidine biosynthesis (PRPP to histidine)
+MF0003	pectin degradation I
+MF00030	Lysine biosynthesis (AAA pathway 2-oxoglutarate to 2-aminoadipate to lysine)
+MF00031	Lysine biosynthesis (mediated by LysW/2-aminoadipate to lysine)
+MF00033	Ectoine biosynthesis (aspartate to ectoine)
+MF0004	pectin degradation II
+MF00040	Tyrosine biosynthesis (prephanate to pretyrosine to tyrosine)
+MF0005	starch degradation
+MF0006	lactose degradation
+MF0007	lactose and galactose degradation
+MF00075	acetate to acetyl-CoA II
+MF0008	maltose degradation oligosaccharide transporter add
+MF0009	melibiose degradation
+MF0010	sucrose degradation I
+MF0011	sucrose degradation II
+MF0012	trehalose degradation
+MF0013	allose degradation
+MF0014	arabinose degradation
+MF0015	fructose degradation
+MF0016	fucose degradation
+MF0017	galactose degradation
+MF0018	mannose degradation
+MF0019	rhamnose degradation
+MF0020	ribose degradation
+MF0021	xylose degradation
+MF0022	galacturonate degradation I
+MF0023	galacturonate degradation II
+MF0024	phenylalanine degradation
+MF0025	tryptophan degradation
+MF0026	tyrosine degradation I
+MF0027	tyrosine degradation II
+MF0028	aspartate degradation I
+MF0029	aspartate degradation II
+MF0030	glutamate degradation I
+MF0031	glutamate degradation II
+MF0032	glutamate degradation III
+MF0033	alanine degradation I
+MF00338	Cysteine biosynthesis (homocysteine plus serine to cysteine
+MF0034	alanine degradation II
+MF0035	glycine degradation
+MF0036	isoleucine degradation
+MF0037	leucine degradation
+MF0038	methionine degradation I
+MF0039	methionine degradation II
+MF0040	proline degradation
+MF0041	valine degradation I
+MF0042	asparagine degradation
+MF0043	cysteine biosynthesis/homocysteine degradation
+MF0044	cysteine degradation I
+MF0045	cysteine degradation II
+MF0046	glutamine degradation I
+MF0047	glutamine degradation II
+MF0048	serine degradation
+MF0049	threonine degradation I
+MF0050	threonine degradation II
+MF0051	arginine degradation I
+MF0052	arginine degradation II
+MF00525	Lysine biosynthesis (acetyl-DAP pathway/ aspartate to lysine)
+MF00526	Lysine biosynthesis (DAP dehydrogenase pathway/ aspartate to lysine)
+MF00527	Lysine biosynthesis (DAP aminotransferase pathway/ aspartate to lysine)
+MF0053	arginine degradation III
+MF0054	arginine degradation IV
+MF0055	arginine degradation V
+MF0056	histidine degradation
+MF0057	lysine degradation I
+MF00570	Isoleucine biosynthesis (threonine to 2-oxobutanoate to isoleucine)
+MF0058	lysine degradation II
+MF0059	anaerobic fatty acid beta-oxidation
+MF0060	glycerol degradation I
+MF00609	Cysteine biosynthesis  (methionine to cysteine)
+MF0061	glycerol degradation II
+MF0062	glycerol degradation III
+MF0063	glyoxylate bypass
+MF0064	triacylglycerol degradation
+MF0065	Bifidobacterium shunt
+MF0066	Entner-Doudoroff pathway
+MF0067	glycolysis (preparatory phase)
+MF0068	glycolysis (pay-off phase)
+MF0069	NADH:ferredoxin oxidoreductase
+MF0070	pentose phosphate pathway (oxidative phase)
+MF0071	pentose phosphate pathway (non-oxidative branch)
+MF0072	pyruvate dehydrogenase complex
+MF0073	pyruvate:ferredoxin oxidoreductase
+MF0074	pyruvate:formate lyase
+MF0075	acetate to acetyl-CoA
+MF0076	4-aminobutyrate degradation
+MF0077	formate conversion
+MF0078	lactaldehyde degradation
+MF0079	lactate consumption I
+MF0080	lactate consumption II
+MF0081	methanol conversion
+MF0082	putrescine degradation
+MF0083	succinate consumption
+MF0084	succinate conversion to propionate
+MF00844	Arginine biosynthesis (ornithine to arginine)
+MF00845	Arginine biosynthesis (glutamate to acetylcitrulline to arginine)
+MF0085	urea degradation
+MF0087	acetyl-CoA to crotonyl-CoA
+MF0088	butyrate production I
+MF0089	butyrate production II
+MF0090	ethanol production I
+MF0091	ethanol production II
+MF0092	lactate production
+MF0093	propionate production I (fromGBMs)
+MF0094	propionate production II
+MF0095	propionate production III (fromGBMs)
+MF0096	succinate production
+MF0097	homoacetogenesis
+MF0098	hydrogen metabolism
+MF0099	methanogenesis - methyl-coM
+MF0100	methanogenesis from carbon dioxide
+MF0101	nitrate reduction (dissimilatory)
+MF0102	sulfate reduction (dissimilatory)
+MF0103	mucin degradation
+MF0104	lactate consumption III (lctABCDEF, Curated)
+MF0105	cellobiose degradation I (curated)
+MF0106	1,2 propnaediol production I (lactaldehyde, curated)
+MF0107	1,2 propnaediol production I (Hydroxyacetone, curated)
+MF0108	propionate production IV (1,2-PD)
+MGB044	Acetate synthesis II
+MGB045	Acetate synthesis III
+MGB046	Acetate synthesis IV

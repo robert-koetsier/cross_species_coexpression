@@ -1,0 +1,1 @@
+I used the .fna files from https://github.com/chevrm/thor_secmet/tree/main/fna, in antiSMASH using loose detection strictness and all additional features. 

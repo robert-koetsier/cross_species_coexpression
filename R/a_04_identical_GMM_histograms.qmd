@@ -1,0 +1,457 @@
+---
+title: "Identical GMM co-expression"
+author: "Robert Koetsier"
+format: html
+date: "2024-07-03"
+date-modified: last-modified
+abstract: |
+    With this script I want to visualize the co-expression of identical GMMs 
+    found between each pair of MDb-MM microbes, visualized as a histogram to give
+    a better overview of the distributions. 
+---
+
+```{r package-installation}
+#| include: false
+# Install packages if not installed yet
+
+# For setting working directory
+if (!requireNamespace("here", quietly = TRUE)) install.packages("here") 
+if (!requireNamespace("whereami", quietly = TRUE)) install.packages("whereami") 
+if (!requireNamespace("quarto", quietly = TRUE)) install.packages("quarto") 
+# Other packages
+if (!requireNamespace("tidyverse", quietly = TRUE)) install.packages("tidyverse")
+if (!requireNamespace("gtools", quietly = TRUE)) install.packages("gtools")
+# for showing icons on ggplot figures
+if (!requireNamespace("ggtext", quietly = TRUE)) install.packages("ggtext")
+if (!requireNamespace("showtext", quietly = TRUE)) install.packages("showtext")
+if (!requireNamespace("sysfonts", quietly = TRUE)) install.packages("sysfonts")
+```
+
+## Load libraries
+
+```{r libraries, message=FALSE}
+#| message: false
+#| warning: false
+library(tidyverse) # Libraries to load files and do data wrangling
+```
+
+## Set working directory
+
+```{r}
+# Assuming this script can be found nested in a project directory 
+if (interactive()) { # In Rstudio
+    whereami::whereami() %>% here::i_am()
+    wd <- here::here()
+} else { # When knitting
+    wd <- quarto::quarto_inspect()$dir
+}
+
+# Set working directory
+knitr::opts_knit$set(root.dir = normalizePath(wd))
+```
+
+## Load data
+
+### Co-expression data
+
+Where interested in a subset of the co-expression data, first load the full
+co-expression data. 
+
+```{r}
+gmm_cor <- read_rds("data/intermediate/GMM_cors_log_outlier_rm.rds")
+
+# Fix unnames bacterium name
+dimnames(gmm_cor) <- dimnames(gmm_cor) %>% 
+    map(~str_replace(.x, "Lac_bac", "Fla_pla")) 
+
+gmm_cor <- gmm_cor %>% as_tibble(rownames = "source_node")
+
+gmm_cor
+```
+
+### GMM classification data
+```{r}
+gmm_classifcation <- read_tsv("data/unprocessed/GMM classification shetty supplemental table 2.tsv")
+
+gmm_classifcation
+```
+
+## Data pre-processing
+
+### Select GMM terms that I want to keep 
+
+Only select substrate utilization GMMs, not central pathways of energy metabolism. 
+
+```{r}
+selected_terms <- gmm_classifcation %>% 
+    filter(category_1 == "carbohydrate degradation") %>% 
+    dplyr::rename(Term = module_id, 
+                  Description = module_name)
+
+selected_terms
+
+# To make it easier to hardcode this somewhere
+# selected_terms$Term %>% dput()
+#> selected_carbohydrate_deg <- c("MF0001", "MF0002", "MF0003", "MF0004", "MF0005", "MF0006", 
+# "MF0007", "MF0008", "MF0009", "MF0010", "MF0011", "MF0012", "MF0013", 
+# "MF0014", "MF0015", "MF0016", "MF0017", "MF0018", "MF0019", "MF0020", 
+# "MF0021", "MF0022", "MF0023", "MF0078", "MF0105")
+```
+
+### Get names of the taxa
+
+```{r}
+# Taxa names 
+taxa_abbr <- gmm_cor %>% 
+    pull(source_node) %>% 
+    str_sub(end = 7) %>% 
+    unique() %>% 
+    sort()
+
+taxa_abbr
+
+# Taxa names in full, * added to make them italic later
+taxa_names <- c("Akkermansia muciniphila", "Anaerobutyricum soehngenii", 
+                "Bacteroides ovatus", "Bacteroides xylanisolvens", "Bifidobacterium adolescentis", 
+                "Blautia obeum", "Collinsella aerofaciens", 
+                "Coprococcus catus", "Eubacterium siraeum", "Faecalibacterium prausnitzii", 
+                "Flavonifractor plautii", "Roseburia intestinalis", "Ruminococcus bromii", 
+                "Subdoligranulum variabile") %>% 
+    sort() %>% 
+    {paste0("*", ., "*")}
+
+# check whether they match
+# Trunc name function
+trunc_tax_name <- function(tax_names, version = "_") {
+    tax_names <- str_remove_all(tax_names, "\\*")
+    
+    sapply(tax_names, function(name) {
+        parts <- str_split_1(name, " ")
+        if (version == "_") {
+            paste0(str_sub(parts[1], end = 3), "_", str_sub(parts[2], end = 3))
+        } else if (version == ".") {
+            paste0(str_sub(parts[1], end = 3), ". ", str_sub(parts[2], end = 3), ".")
+        } else {
+            stop('Current option for `version` are "_" or "."')
+        }
+    })
+}
+
+taxa_abbr == trunc_tax_name(taxa_names)
+```
+
+### All combinations of different strains
+
+```{r}
+# Create data structure that stores all pairs that we want to make
+strain_pairs <- gtools::combinations(n = length(taxa_names), 
+                     r = 2, 
+                     repeats.allowed = F, 
+                     v = taxa_names) %>% 
+    as_tibble() %>% 
+    rename(strain1_full = 1, strain2_full = 2) %>% 
+    mutate(strain1 = trunc_tax_name(strain1_full), 
+           strain2 = trunc_tax_name(strain2_full),
+           .before = 1) 
+
+strain_pairs
+```
+
+### Get correlations of GMMs shared between taxa
+
+First subset the correlation matrix to based in the strain pairs.
+
+```{r}
+subset_cormat <- function(pattern1, pattern2, cormat = gmm_cor) {
+    mat_subset <- cormat %>% 
+        filter(str_starts(source_node, pattern1)) %>% 
+        select(source_node, starts_with(pattern2))
+    
+    mat_subset
+}
+
+# Get sub-correlation matrices of relating only to the pair we're interested in 
+cor_pairs <- strain_pairs %>% 
+    rowwise() %>% 
+    mutate(cors_df = list(subset_cormat(strain1, strain2)))
+
+cor_pairs
+
+cor_pairs$cors_df[[1]] 
+```
+
+Next, filter the correlations to only maintain GMMs shared between the taxa. 
+
+```{r}
+get_cors_same_gmms <- function(strain_pair_cors) {
+    strain_pair_cors %>% 
+        pivot_longer(-1, names_to = "target_node", values_to = "cor_val") %>% 
+        # Get columns with GMM ids, to check whether they are identical for source and target
+        #    Remove until the first hyphen and then extract anything before the next hyphen
+        mutate(source_gmm = source_node %>% str_remove("^[^-]+-") %>% str_extract("^[^-]+"),
+               target_gmm = target_node %>% str_remove("^[^-]+-") %>% str_extract("^[^-]+")) %>% 
+        filter(source_gmm == target_gmm) %>% 
+        mutate(GMM = source_gmm) %>% 
+        select(GMM, cor_val)
+}
+
+same_gmm_cors_df <- cor_pairs %>% 
+    mutate(same_gmm_cors = list(get_cors_same_gmms(cors_df)),
+           .keep = "unused") %>% 
+    unnest(same_gmm_cors) %>% 
+    # NOTE: now removing the cor_vals that are too different in terms of pearson and spearman
+    filter(!is.na(cor_val))
+
+same_gmm_cors_df
+```
+
+### Filter to carbohydrate degradation GMMs
+
+```{r}
+same_gmm_cors_df_carb <- same_gmm_cors_df %>% 
+    filter(GMM %in% selected_terms$Term)
+
+same_gmm_cors_df_carb
+```
+
+### Data for pathway level visualizations
+
+```{r}
+pathway_relations_df <- same_gmm_cors_df_carb %>% 
+    group_by(GMM) %>% 
+    mutate(mean = mean(cor_val)) %>% 
+    ungroup() %>% 
+    arrange(mean) %>% 
+    left_join(select(selected_terms, Term, Description), 
+              by = join_by(GMM == Term)) %>% 
+    mutate(Description = str_trunc(Description, width = 24)) %>% 
+    mutate(Module = GMM) %>% # this for filtering, GMM for labels
+    mutate(GMM = paste(GMM, Description, sep = "\n")) %>% 
+    mutate(GMM = fct_inorder(GMM)) %>% 
+    group_by(GMM) %>% 
+    mutate(n_strains = c(strain1, strain2) %>% 
+               unique() %>% 
+               length()) %>% 
+    ungroup() %>% 
+    # Add n and bacteria icon, found on fontawesome.com
+    mutate(n_strains = paste0(n_strains, "<span style='font-family:fa-solid'>&#xe05a;</span>"))
+
+pathway_relations_df_strict <- pathway_relations_df %>% 
+    filter(n() > 5, .by = GMM) # 4 microbes give 6 possible combinations, only keep where there are at least 4 microbes
+
+pathway_relations_df
+```
+
+## Visualization 
+
+### All shared GMMs, all taxa
+
+```{r, fig.width=16.5, fig.height=14}
+same_gmm_cors_df %>% 
+    mutate(strain2_full = str_replace(strain2_full, " ", "<br>")) %>% 
+    mutate(strain1_full = str_replace(strain1_full, " ", "<br>")) %>% 
+    ggplot(aes(x = cor_val, fill = ..x..)) +
+    geom_histogram(color = "grey20", binwidth = 0.1, boundary = 0) +
+    facet_grid(rows = vars(strain1_full), cols = vars(strain2_full), scales = "free_y") +
+    scale_fill_gradientn(colours = corrplot::COL2("RdBu", 200), limit = c(-1,1), space = "Lab",
+                         name="Pearson Correlation",  breaks = seq(1, -1, -0.1)) +
+    guides(fill = guide_legend(keyheight = unit(1.5, "lines"), ncol = 1,
+                               title.position = "left")) +
+    scale_y_continuous(breaks= scales::pretty_breaks()) +
+    scale_x_continuous(breaks= c(-1, -0.5, 0, 0.5, 1), 
+                       limits = c(-1, 1), 
+                       labels = c("-1", "-0.5", "0", "0.5", "1")) +
+    ggpubr::theme_pubr(border = T, legend = "right") +
+    labs(x = "Pearson Correlation", y = "Count") +
+    theme(panel.border = element_rect(color = "grey"), 
+          axis.text = element_text(size = 10),
+          legend.title = element_text(angle = 90, hjust = 0.5),
+          strip.background =element_rect(color="#dedede", fill="#dedede", linetype="solid"),
+          strip.text = ggtext::element_markdown())
+
+# ggsave("figures/Competition histograms/All species all shared GMMs.png",
+#        device = "png",
+#        width = 16.5,
+#        height = 14)
+```
+
+### All shared GMMs, taxa subset
+
+```{r, fig.width=6, fig.height=3}
+same_gmm_cors_df %>% 
+    rowwise() %>% 
+    # filter(strain1_full %in% c("Bacteroides ovatus", "Bacteroides xylanisolvens", "Collinsella aerofaciens") &&
+    #            strain2_full %in% c("Bacteroides ovatus", "Bacteroides xylanisolvens", "Collinsella aerofaciens")) %>% 
+    filter((strain1_full == "*Bacteroides ovatus*" && strain2_full == "*Bacteroides xylanisolvens*") ||
+            (strain1_full == "*Bacteroides xylanisolvens*" && strain2_full == "*Collinsella aerofaciens*")) %>% 
+    # Change one of the source and target strains around, the correlation is symmetric 
+    # anyways, this will reduce the number of levers for strain2_full, which makes
+    # a neater plot
+    mutate(strain2_full = "*Bacteroides xylanisolvens*",
+           strain1_full = ifelse(strain1_full == "*Bacteroides xylanisolvens*", "*Collinsella aerofaciens*", 
+                                 strain1_full)) %>% 
+    ggplot(aes(x = cor_val, fill = ..x..)) +
+    geom_histogram(color = "grey20", binwidth = 0.1, boundary = 0) +
+    facet_grid(cols = vars(strain1_full), rows = vars(strain2_full), scales = "free_y") +
+    scale_fill_gradientn(colours = corrplot::COL2("RdBu", 200), limit = c(-1,1), space = "Lab",
+                         name="Pearson Correlation",  breaks = seq(-1, 1, 0.2)) +
+    guides(fill = guide_colorbar(title.position = "top",
+                                     frame.colour = "black",
+                                     ticks.colour = "black", 
+                                 label.vjust = 0.5,
+                                 label.theme = element_text(size = 8, angle = 90))) +
+    scale_y_continuous(breaks= scales::pretty_breaks()) +
+    scale_x_continuous(breaks= c(-1, -0.5, 0, 0.5, 1), limits = c(-1, 1), labels = c("-1", "-0.5", "0", "0.5", "1")) +
+    # removing legend
+    ggpubr::theme_pubr(border = T, legend = "none") +
+    labs(x = "Pearson Correlation", y = "Count") +
+    theme(panel.border = element_rect(color = "grey"), 
+          legend.title = element_text(hjust = 0.5, size = 10),
+          axis.text = element_text(size = 10),
+          strip.background =element_rect(color="#dedede", fill="#dedede", linetype="solid"),
+          strip.text = ggtext::element_markdown())
+
+# ggsave("figures/Competition histograms/Selected species all shared GMMs.png", 
+#        device = "png", 
+#        width = 5.5,
+#        height = 2.7)
+```
+
+### Pathway level visualization, substrate degradation GMMs, all taxa
+
+```{r, fig.width=9, fig.height=6}
+# showtext::showtext_auto()
+# showtext::showtext_opts(dpi = 300)
+# # First argument = name in R
+# # Second argument = path to .otf-file
+# sysfonts::font_add('fa-solid', 'fonts/Font Awesome 6 Free-Solid-900.otf')
+
+pathway_cors_histogram <- function(plot_data) {
+    plot_data %>% 
+        ggplot(aes(x = cor_val, fill = ..x..)) +
+        geom_histogram(color = "grey20", binwidth = 0.1, boundary = 0) +
+        # geom_label(aes(label = n_strains), y = Inf,
+        #            fill = "white") +
+        ggtext::geom_richtext(data = plot_data %>% select(GMM, n_strains) %>% distinct(), 
+                  mapping = aes(x = -Inf, y = Inf, label = n_strains), vjust = 1, hjust = 0,
+                  size = 3.6,
+                  color = "#000000aa",
+                  # remove outline and fill from textbox
+                  label.size = NA,
+                  fill = NA) + 
+        facet_wrap(vars(GMM), scales = "free_y", dir = "v") + 
+        scale_fill_gradientn(colours = corrplot::COL2("RdBu", 200), limit = c(-1,1), space = "Lab",
+                             name="Pearson Correlation",  breaks = seq(1, -1, -0.1)) +
+        # guides(fill = guide_legend(direction = "horizontal", nrow = 1, 
+        #                            title.position = "top")) +
+        scale_y_continuous(breaks= scales::pretty_breaks()) +
+        ggpubr::theme_pubr(legend = "top", border = T) +
+        scale_x_continuous(breaks= scales::pretty_breaks(), limits = c(-1, 1)) +
+        labs(x = "Pearson Correlation", y = "Count") +
+        theme(axis.text = element_text(size = 10), legend.position = "none")#legend.text.position = "bottom", legend.text = element_text(angle = 90))#, legend.title = element_text(angle = 90, hjust = 0.5))
+}
+
+pathway_relations_df_strict %>% 
+    pathway_cors_histogram
+
+# ggsave("figures/Competition histograms/Carbohydrate degradation.png",
+#        device = "png",
+#        width = 9,
+#        height = 6)
+```
+
+### Single overview barchart
+
+```{r}
+dat_prep <- pathway_relations_df %>% 
+    filter(!(strain1 %in% c("Bac_ova", "Bac_xyl") & 
+                 strain2 %in% c("Bac_ova", "Bac_xyl"))) 
+
+my_binwidth = 0.1
+n_obs = dat_prep %>% nrow()
+dat_mean <- dat_prep$cor_val %>% mean()
+dat_sd <- dat_prep$cor_val %>% sd()
+
+p <- dat_prep %>% 
+    ggplot(aes(x = cor_val)) +
+    geom_histogram(aes(fill = ..x.., 
+                       y = after_stat(density)), 
+                   color = "#33333333", 
+                   binwidth = my_binwidth, 
+                   boundary = 0) +
+    geom_density(linewidth = 1, color = "darkblue") +
+    scale_fill_gradientn(colours = alpha(corrplot::COL2("RdBu", 200), 0.5), limit = c(-1,1), space = "Lab",
+                         name="Pearson Correlation",  breaks = seq(1, -1, -0.1)) +
+    scale_y_continuous(breaks= scales::pretty_breaks()) +
+    ggpubr::theme_pubr(legend = "top", border = T) +
+    scale_x_continuous(breaks= scales::pretty_breaks(), limits = c(-1, 1)) +
+    labs(x = "Pearson Correlation", y = "Density") +
+    theme(axis.text = element_text(size = 10), legend.position = "none")
+
+p
+
+
+p + 
+    stat_function(fun = function(x) dnorm(x, mean =0, sd = dat_sd),
+                  color = "red") 
+
+# this source as a starting point to find an appropriate distribution for my data:
+    # https://stats.stackexchange.com/questions/191937/what-is-the-distribution-of-sample-correlation-coefficients-between-two-uncorrel
+# NOTE: this one seem very useful and will allow fixing the axes:
+#       https://stackoverflow.com/questions/6967664/ggplot2-histogram-with-normal-curve 
+
+# Normal distribution matching my data
+# q <- p +
+#     stat_function(fun = function(x) dnorm(x, 
+#                                           mean = dat_mean,
+#                                           sd = dat_sd))
+# 
+# q
+
+```
+
+## Competition - Explore examples used in paper
+
+```{r}
+literature_fructose <- c("Eub_sir", "Fla_pla", "Ros_int","Cop_cat")
+
+pathway_relations_df %>% 
+    filter(Module == "MF0015") %>% 
+    filter(strain1 %in% literature_fructose &
+               strain2 %in% literature_fructose) %>% 
+    arrange(cor_val) %>% 
+    select(3,4,6)
+```
+
+
+```{r}
+# Show all strains to I can make selections of the ones relevant based on literature
+# pathway_relations_df %>% pull(strain1, strain2) %>%
+#     unique() %>%
+#     dput()
+
+literature_starch <- c("Bac_ova", "Eub_sir", "Ros_int", "Fae_pra")
+
+pathway_relations_df %>% 
+    filter(Module == "MF0005") %>% 
+    filter(strain1 %in% literature_starch &
+               strain2 %in% literature_starch) %>% 
+    arrange(cor_val) %>% 
+    select(3,4,6) 
+```
+
+```{r}
+pathway_relations_df %>% 
+    filter(cor_val > 0.8) %>% 
+    select(3,4,6,5)
+
+pathway_relations_df %>% 
+    filter(cor_val < -0.6) %>% 
+    select(3,4,6,5)
+```
+
+## Session Info
+
+```{r}
+sessionInfo()
+```

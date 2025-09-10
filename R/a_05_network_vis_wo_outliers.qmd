@@ -1,0 +1,352 @@
+---
+title: "New network visualization"
+author: "Robert Koetiser"
+format: html
+date: "2025-01-22"
+date-modified: last-modified
+abstract: |
+    Second script to create improved network visualizations. Network here refers 
+    to the one of GMM co-expression of the MDb-MM microbes.
+---
+
+```{r package-installation}
+#| include: false
+# Install packages if not installed yet
+
+# For setting working directory
+if (!requireNamespace("here", quietly = TRUE)) install.packages("here") 
+if (!requireNamespace("whereami", quietly = TRUE)) install.packages("whereami")
+if (!requireNamespace("quarto", quietly = TRUE)) install.packages("quarto") 
+# Other packages
+if (!requireNamespace("tidyverse", quietly = TRUE)) install.packages("tidyverse")
+# if (!requireNamespace("readxl", quietly = TRUE)) install.packages("readxl")
+# Network visualization package
+if (!requireNamespace("anvis", quietly=TRUE)) {
+    # devtools::install_github("VanderJag/anvis", build_vignettes = TRUE)
+    devtools::install_github("VanderJag/anvis") 
+}
+# To see instuction for creating network visualization
+# vignette("Vignette", package = "anvis")
+```
+
+## Load libraries
+
+```{r libraries, message=FALSE}
+#| message: false
+#| warning: false
+library(tidyverse) # Libraries to load files and do data wrangling
+```
+
+## Set working directory
+
+```{r}
+# Assuming this script can be found nested in a project directory 
+if (interactive()) { # In Rstudio
+    whereami::whereami() %>% here::i_am()
+    wd <- here::here()
+} else { # When knitting
+    wd <- quarto::quarto_inspect()$dir
+}
+
+# Set working directory
+knitr::opts_knit$set(root.dir = normalizePath(wd))
+```
+
+## Load data
+
+```{r}
+# Filtered correlation matrix, all vs all GMMs, values too large due to outliers
+# have been replaced by NA.
+cors <- read_rds("data/intermediate/GMM_cors_log_outlier_rm.rds")
+
+cors %>% as_tibble(rownames = "rownames")
+```
+
+## Data pre-processing
+
+```{r}
+# Previously, I visualized adjacency instead of pearson cors, I will do the same here
+gmm_cors <- sign(cors) * (cors**6)
+
+gmm_cors %>% as_tibble(rownames = "rownames")
+```
+
+## Network visualization
+
+
+```{r, eval=FALSE}
+make_network <- function(adj_thresh) {
+    # Extract the species since this will be used for coloring the
+    #   nodes, nodes represent the GMMs.
+    group_vec <- colnames(gmm_cors) %>% 
+        str_split("-") %>% 
+        lapply(function (x) x[1]) %>% 
+        unlist()
+    
+    # The network might be too crowded for interpreting connections if there is no filtering of 
+    #   edges based on a correlation threshold
+    prune_cor_matrix <- function (cor_mat, adj_cutoff = adj_thresh) {
+        cor_mat[abs(cor_mat) < adj_cutoff] <- 0
+        
+        diag(cor_mat) <- 0   # We're not interested in how well the gene cluster correlates with itself
+        cat("Nr. of non-zero edges in the network: ")
+        # The number of non-zero correlations, /2 since matrix is symmetrical
+        print(sum(abs(cor_mat) > adj_cutoff, na.rm = T) / 2)
+        
+        return(cor_mat)
+    }
+    
+    # Create the main network
+    pruned_cors <- prune_cor_matrix(gmm_cors, adj_cutoff = adj_thresh)
+    net1 <- anvis::adjToNetwork(adj_mats = pruned_cors, 
+                                node_attrs = c("color_group", "group"), 
+                                edge_attrs = c("color"),
+                                group_vec = group_vec,
+                                width_type = "cor",
+                                output_as = "igraph" #, edge_color_func = color_func
+    )
+    
+    # Currently, we only have adjacency. Also add pearson r and width
+    igraph::edge_attr(net1, "Pearson_r") <- igraph::get.edge.attribute(net1, "weight") %>%
+        {(abs(.)^(1/6))*sign(.)}
+    igraph::edge_attr(net1, "width") <- abs(igraph::edge_attr(net1, "weight")) + 0.1
+    
+    return(net1)
+}
+
+main_netw_0.2 <- make_network(adj_thresh = 0.2)
+netw_0.3 <- make_network(adj_thresh = 0.3)
+netw_0.4 <- make_network(adj_thresh = 0.4)
+netw_0.5 <- make_network(adj_thresh = 0.5)
+vals_netw_0.5 <- make_network(adj_thresh = 0.5) # edge values added later
+```
+
+```{r, eval=FALSE}
+#| eval: false
+source("R/cytoscape_visualization.R")
+
+show_network <- function(netw, thresh) {
+    # Organic layout, apply within cytoscape
+    visCytoscape(netw, radial_labs = F, add_pos_circle = T, default_node_size = 8,
+                 scale_width = 0.8, 
+                 default_vis_props = list("NODE_LABEL_FONT_SIZE" = 2), 
+                 save_name = paste0("log_syncom_gmm_network_adjacency_softpower6_adj_cutoff_", thresh))
+    
+    # Get the current style name
+    current_style <- RCy3::getCurrentStyle()
+    
+    # The existing ones are not helpful, use yfiles layout
+    RCy3::deleteStyleMapping(style.name = current_style, visual.prop = "NODE_X_LOCATION")
+    RCy3::deleteStyleMapping(style.name = current_style, visual.prop = "NODE_Y_LOCATION")
+}
+
+show_network(main_netw_0.2, "0.2")
+show_network(netw_0.3, "0.3")
+show_network(netw_0.4, "0.4")
+show_network(netw_0.5, "0.5")
+show_network(vals_netw_0.5, "0.5_edge_labels")
+
+### Saving from within cytoscape to /figures/ folder
+```
+
+```{r, eval=FALSE}
+# Load the RCy3 library
+library(RCy3)
+
+run_network_overview_style <- function() {
+    # Get the current style name
+    current_style <- getCurrentStyle()
+    
+    # Set node border width and color
+    setNodeBorderWidthDefault(style.name = current_style, new.width = 1)  # Border width
+    setNodeBorderColorDefault(style.name = current_style, new.color = "#000000")  # Border color
+    
+    # Set node size
+    setNodeSizeDefault(style.name = current_style, new.size = 12)
+    
+    # Remove node label mapping
+    deleteStyleMapping(style.name = current_style, visual.prop = "NODE_LABEL")
+    
+    # Apply the edge width mapping
+    deleteStyleMapping(style.name = current_style, visual.prop = "EDGE_WIDTH")
+    setEdgeLineWidthMapping(table.column = "width", 
+                            table.column.values = c(0.2400, 0.8800),
+                            widths = c(1.024, 1.38),
+                            style.name = current_style,
+                            mapping.type = "c")
+}
+
+
+run_network_zoom_style <- function(edge_labs = F) {
+    # Get the current style name
+    current_style <- getCurrentStyle()
+    # Set node border width and color
+    setNodeBorderWidthDefault(style.name = current_style, new.width = 0.7)  # Border width
+    setNodeBorderColorDefault(style.name = current_style, new.color = "#000000")  # Border color
+    # Set node size
+    setNodeSizeDefault(style.name = current_style, new.size = 8)
+    setNodeFontSizeDefault(4, style.name = current_style)
+    
+    better_zoom_node_edge_labels <- function () {   
+        # Load all columns that we want to modify or use for calculations
+        node_table <- RCy3::getTableColumns(table = "node")
+        
+        # Test for editing node table
+        # node_table %>% pull(`shared name`) %>% head() %>%
+        #     # Remove everything until the first hyphen, twice
+        #     str_remove("^[^-]+-") %>%
+        #     str_remove("^[^-]+-")
+        
+        node_table_edit <- node_table %>%
+            select(name, `shared name`) %>%
+            mutate(GMM_descr = `shared name` %>%
+                       # Remove everything until the first hyphen, twice
+                       str_remove("^[^-]+-") %>%
+                       str_remove("^[^-]+-"), .keep = "unused") %>% 
+            # Optionally add a shorter version of the GMM description
+            mutate(Descr_short = str_trunc(GMM_descr, width = 45))
+        
+        RCy3::loadTableData(data = node_table_edit,
+                            table = "node",
+                            table.key.column = "name",
+                            data.key.column = "name")
+        
+        
+        # Round correlation value to display on edges, optional 
+        edge_table <- RCy3::getTableColumns(table = "edge")
+        
+        edge_table_edit <- edge_table %>% 
+            select(sharedname, Pearson_r) %>% 
+            mutate(Pearson_r = round(Pearson_r, 2), 
+                   .keep = "unused")
+        
+        RCy3::loadTableData(data = edge_table_edit,
+                            table = "edge",
+                            table.key.column = "sharedname",
+                            data.key.column = "sharedname")
+    }   
+    
+    # Add data for better labels
+    better_zoom_node_edge_labels()
+    setNodeLabelMapping("Descr_short", style.name = current_style)
+    
+    if (edge_labs) {
+        setEdgeLabelMapping("Pearson_r",style.name = current_style)
+        setEdgeFontSizeDefault(3, style.name = current_style)
+    }
+}
+```
+
+```{r, eval=FALSE}
+# RUN THIS MANUALLY LINE BY LINE, only the lines that are required
+
+# Ensure Cytoscape is running and connected
+cytoscapePing()
+
+# Make sure the CORRECT cytoscape network is active whenever this code is run
+
+# For: main_netw_0.2
+run_network_overview_style()
+# NOTE: yfiles organic layout needs to be applied manually
+# note: manual check is required to see whether the edge style (width) applies
+# Note that network needs manual re-arrangement of the nodes
+# exportPNG("figures/GMM network/snapshots/full_network_pw6_thresh0.20.png")
+# exportSVG("figures/GMM network/snapshots/full_network_pw6_thresh0.20.svg")
+
+# For: netw_0.3   
+run_network_zoom_style(edge_labs = F)
+# exportPNG("figures/GMM network/snapshots/Bacteroides_pw6_thresh0.30_same_pathways_coexpressed.png")
+# exportSVG("figures/GMM network/snapshots/Bacteroides_pw6_thresh0.30_same_pathways_coexpressed.svg")
+
+# For: netw_0.5   
+run_network_zoom_style(edge_labs = F)
+# exportPNG("figures/GMM network/snapshots/Akk_muc_pw6_thresh0.5_related_pathways_coexpressed.png")
+# exportSVG("figures/GMM network/snapshots/Akk_muc_pw6_thresh0.5_related_pathways_coexpressed.svg")
+
+# For: vals_netw_0.5
+run_network_zoom_style(edge_labs = T)
+# exportPNG("figures/GMM network/snapshots/Xcor_pw6_thresh0.5_unrelated_pathways_1.png")
+# exportSVG("figures/GMM network/snapshots/Xcor_pw6_thresh0.5_unrelated_pathways_1.svg")
+# exportPNG("figures/GMM network/snapshots/Xcor_pw6_thresh0.5_unrelated_pathways_2.png")
+# exportSVG("figures/GMM network/snapshots/Xcor_pw6_thresh0.5_unrelated_pathways_2.svg")
+```
+
+### Highlight selected edges
+
+```{r, eval=FALSE}
+# RUN THIS CODE CHUNK WHEN the target edges are selected in cytoscape
+
+# Load key packages
+library(RCy3)
+library(tidyverse)
+
+# Check whether we're connected to cytoscape
+RCy3::cytoscapePing()
+
+sel_edge_info <- getEdgeInfo(getSelectedEdges()) 
+
+source_target_info <- sel_edge_info %>% 
+    map(.f = ~ c(pluck(.x, "source"), pluck(.x, "target")))
+
+for (info_i in source_target_info) {
+    addCyEdges(info_i, edgeType = "highlight connection")
+}
+
+my_new_edges <- getAllEdges() %>% 
+    str_subset("highlight")
+
+
+# getEdgeProperty(my_new_edges, visual.property = "EDGE_WIDTH")
+setEdgePropertyBypass(my_new_edges, 
+                      new.values = 2, 
+                      visual.property = "EDGE_WIDTH", 
+                      bypass = TRUE)
+setEdgePropertyBypass(my_new_edges, 
+                      new.values = "#FFFF00", # or "#ECFD63",
+                      visual.property = "EDGE_STROKE_UNSELECTED_PAINT", 
+                      bypass = TRUE)
+setEdgePropertyBypass(my_new_edges, 
+                      new.values = 128, # 255 is max
+                      visual.property = "EDGE_TRANSPARENCY", 
+                      bypass = TRUE)
+setEdgePropertyBypass(my_new_edges, 
+                      visual.property = "EDGE_STACKING", 
+                      new.values = "HAYSTACK",
+                      bypass = TRUE) 
+setEdgePropertyBypass(my_new_edges, 
+                      new.values = 0,
+                      visual.property = "EDGE_STACKING_DENSITY", 
+                      bypass = TRUE)
+setEdgePropertyBypass(my_new_edges, 
+                      new.values = -1,
+                      visual.property = "EDGE_Z_ORDER", 
+                      bypass = TRUE)
+
+
+
+# Code useful while writing this
+# addCyEdges(list(c('s1','t1'),c('s2','t2')))
+# 
+# deleteSelectedEdges()
+# 
+# getEdgeProperty(my_new_edges, visual.property = "EDGE_Z_ORDER")
+# 
+# getVisualPropertyNames()
+
+```
+
+
+```{r, fig.height=15, fig.width=15}
+#| label: fig-cyto_vis
+#| fig-cap: Overview of GMM network.
+#| echo: false
+addwd <- function(path) file.path(wd, path)
+knitr::include_graphics(addwd("figures/GMM network/snapshots/full_network_pw6_thresh0.20.png"),
+                        rel_path = FALSE)
+```
+
+## Session Info
+
+```{r}
+sessionInfo()
+```

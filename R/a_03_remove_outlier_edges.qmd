@@ -1,0 +1,492 @@
+---
+title: "Create new output that that has outlier correlations removed"
+author: "Robert Koetsier"
+format: html
+date: "2025-01-21"
+date-modified: last-modified
+abstract: |
+    A quick way to address the issue with correlations over-inflated by outliers
+    will be to compare pearson correlation values with spearman correlation, 
+    removing any edges for which the discrepancy is too big. Here, I will 
+    regenerate some co-expression results, with outlier edges removed. In hindsight
+    it would have been better to start analyses with Spearman's correlation, so 
+    this step would not be required.
+---
+
+```{r package-installation}
+#| include: false
+# Install packages if not installed yet
+
+# For setting working directory
+if (!requireNamespace("here", quietly = TRUE)) install.packages("here") 
+if (!requireNamespace("whereami", quietly = TRUE)) install.packages("whereami")
+if (!requireNamespace("quarto", quietly = TRUE)) install.packages("quarto") 
+# Other packages
+if (!requireNamespace("tidyverse", quietly = TRUE)) install.packages("tidyverse")
+# if (!requireNamespace("readxl", quietly = TRUE)) install.packages("readxl")
+```
+
+## Load libraries
+
+```{r libraries, message=FALSE}
+#| message: false
+#| warning: false
+library(tidyverse) # Libraries to load files and do data wrangling
+```
+
+## Set working directory
+
+```{r}
+# Assuming this script can be found nested in a project directory 
+if (interactive()) { # In Rstudio
+    whereami::whereami() %>% here::i_am()
+    wd <- here::here()
+} else { # When knitting
+    wd <- quarto::quarto_inspect()$dir
+}
+
+# Set working directory
+knitr::opts_knit$set(root.dir = normalizePath(wd))
+```
+
+## Load data
+
+### Expression data
+
+```{r}
+gmm_expr_plot_prep <- read_rds("data/intermediate/GMM expression data prep for visualization.rds")
+
+gmm_expr_plot_prep %>% 
+    print()
+```
+
+### For applying other correlation methods
+
+```{r}
+gmm_cor_prep <- read_rds("data/intermediate/GMM_cor_prep_data.rds")
+
+gmm_cor_prep %>% as_tibble(rownames = "rownames")
+```
+
+### Correlations results data
+
+```{r}
+# Top edges from the previous approach. This file is not included to avoid confusion, 
+# but it is the same as the new_top_xcor_edges variable that is created below.
+top_xcor_edges_pearson <- read_tsv("data/output/GMM correlation/Top_1000_GMM_cross_species_correlations.tsv") 
+
+top_xcor_edges_pearson
+```
+
+
+## Data pre-processing
+
+## Analysis - Compare with Spearman's correlation
+
+### Calculate spearman correlation
+
+```{r}
+cor_spear <- cor(gmm_cor_prep, method = "spearman")
+
+cor_spear %>% as_tibble(rownames = "rownames")
+```
+
+### Calculate Pearson's correlation 
+
+```{r}
+cor_pears <- cor(gmm_cor_prep, method = "pearson")
+
+cor_pears %>% as_tibble(rownames = "rownames")
+```
+
+### Create edge lists
+
+```{r}
+make_edge_list <- function(cor_matrix) {
+  # Make a copy so we don't modify the input in-place
+  cor_upper_tri <- cor_matrix
+  
+  # Set lower triangle and diagonal to NA
+  cor_upper_tri[lower.tri(cor_upper_tri, diag = TRUE)] <- NA
+  
+  # Convert to tibble for pivoting
+  cor_upper_tri <- cor_upper_tri %>% 
+    as_tibble(rownames = "source_node")
+  
+  # Pivot longer to create a proper "edge list"
+  edge_list <- cor_upper_tri %>% 
+    pivot_longer(
+      cols = -source_node,
+      names_to = "target_node",
+      values_to = "r"
+    ) %>% 
+    drop_na() %>% 
+    mutate(
+      source_organism = str_sub(source_node, end = 7),
+      target_organism = str_sub(target_node, end = 7),
+      # Remove everything before the first hyphen, then extract everything
+      # up to the next hyphen for GMM ID
+      source_gmm = source_node %>% str_remove("^[^-]+-") %>% str_extract("^[^-]+"),
+      target_gmm = target_node %>% str_remove("^[^-]+-") %>% str_extract("^[^-]+"),
+      # Remove everything until the first hyphen (twice) to get the description
+      source_gmm_descr = source_node %>% str_remove("^[^-]+-") %>% str_remove("^[^-]+-"),
+      target_gmm_descr = target_node %>% str_remove("^[^-]+-") %>% str_remove("^[^-]+-")
+    ) %>% 
+    # Example adjacency measure (r^6)
+    mutate(adjacency = r^6, .after = r)
+  
+  return(edge_list)
+}
+```
+
+```{r}
+# Calculate correlation matrices outside the function
+cor_pears <- cor(gmm_cor_prep, method = "pearson")
+cor_spear <- cor(gmm_cor_prep, method = "spearman")
+
+# Build edge lists
+pears_edge_list <- make_edge_list(cor_pears)
+spear_edge_list <- make_edge_list(cor_spear)
+
+# Check results
+head(pears_edge_list)
+head(spear_edge_list)
+```
+
+### Validate Pearson results
+
+```{r}
+new_top_xcor_edges <- pears_edge_list %>% 
+    filter(!source_organism == target_organism) %>% 
+    filter(!(source_organism %in% c("Bac_xyl", "Bac_ova") &
+                 target_organism %in% c("Bac_xyl", "Bac_ova"))) %>% 
+    arrange(desc(abs(adjacency))) %>% 
+    select(1:4) %>% 
+    head(n = 1000) # we don't need to save all 250k edges
+
+new_top_xcor_edges
+top_xcor_edges_pearson
+```
+
+### Combined data
+
+```{r}
+combine_edge_lists <- function(df1, df2) {
+  # Create an ID column to match on in each data frame
+  df1$pair_id <- paste(df1$source_node, df1$target_node, sep = "_")
+  df2$pair_id <- paste(df2$source_node, df2$target_node, sep = "_")
+  
+  # Find matches of df1 IDs in df2
+  match_idx <- match(df1$pair_id, df2$pair_id)
+  
+  # Keep only the rows where matches exist
+  matched <- !is.na(match_idx)
+  df1_matched <- df1[matched, ]
+  df2_matched <- df2[match_idx[matched], ]
+  
+  # If you want to rename the correlation columns to differentiate
+  # Pearson vs Spearman, do that here. For example:
+  names(df1_matched)[names(df1_matched) == "r"] <- "r_pearson"
+  names(df1_matched)[names(df1_matched) == "adjacency"] <- "adjacency_pearson"
+  
+  names(df2_matched)[names(df2_matched) == "r"] <- "r_spearman"
+  names(df2_matched)[names(df2_matched) == "adjacency"] <- "adjacency_spearman"
+  
+  # Bind them together. We’ll keep columns from df1, plus the r_spearman, adjacency_spearman, etc.
+  # Exclude repeated columns if desired (like source_node, target_node if they're in both).
+  combined <- cbind(
+    df1_matched,
+    df2_matched[, c("r_spearman", "adjacency_spearman")]
+  )
+  
+  return(combined)
+}
+
+```
+
+```{r}
+# Combine the Pearson and Spearman edge lists by matching on (source_node, target_node)
+combined_edges <- combine_edge_lists(pears_edge_list, spear_edge_list)
+
+# Inspect the combined data
+head(combined_edges)
+```
+
+### Explore the range of cor-val differences
+
+```{r}
+#| column: screen-inset-shaded
+#| layout-ncol: 3
+
+cor_plot <- function(gmm1, gmm2, combined_edges) {
+  # 1) Retrieve the relevant row from the combined correlation data
+  cor_info <- combined_edges %>%
+    filter(source_node == gmm1, target_node == gmm2)
+  
+  # 2) Extract Pearson & Spearman and compute the difference
+  r_p <- round(cor_info$r_pearson, 3)
+  r_s <- round(cor_info$r_spearman, 3)
+  r_diff <- round(r_p - r_s, 3)
+  
+  # 3) Prepare the expression data to plot
+  cor_data <- gmm_expr_plot_prep %>% 
+    filter(gmm_summary %in% c(gmm1, gmm2)) %>% 
+    select(gmm_summary, gmm_expr, sample) %>% 
+    mutate(gmm_expr = log(gmm_expr + sqrt(gmm_expr^2 + 1))) %>%
+    pivot_wider(names_from = gmm_summary, values_from = gmm_expr)
+  
+  # 4) Make the scatter plot, add point labels, then add text annotation
+  p <- cor_data %>%
+    ggplot(aes(x = .data[[gmm1]], y = .data[[gmm2]])) +
+    geom_point() +
+    geom_text(aes(label = sample), hjust = -0.1, alpha = 0.3) +
+    ggpubr::theme_pubr() +
+    labs(x = gmm1, y = gmm2) +
+    annotate(
+      "text",
+      x = -Inf,        # Position text at left edge
+      y = Inf,         # Position text at top
+      hjust = 0,       # Align text to the left
+      vjust = 1,       # Align text to the top
+      label = paste0(
+        "Pearson: ", r_p, "\n",
+        "Spearman: ", r_s, "\n",
+        "Diff: ", r_diff
+      ),
+      size = 3.5
+    )
+  
+  return(p)
+}
+
+for (i in 1:24) {
+  source_node <- top_xcor_edges_pearson$source_node[i]
+  target_node <- top_xcor_edges_pearson$target_node[i]
+  
+  # Make sure to provide `combined_edges`
+  cor_plot(source_node, target_node, combined_edges) %>% print()
+}
+
+```
+
+```{r, eval=FALSE}
+library(shiny)
+
+# Example data; each row has a pair of nodes
+pairs_df <- top_xcor_edges_pearson
+
+# Create an empty data frame in the global environment to store user answers
+# We'll store in an object named `my_shiny_answers`
+my_shiny_answers <- data.frame(
+  source_node = character(),
+  target_node = character(),
+  answer      = character(),
+  stringsAsFactors = FALSE
+)
+
+ui <- fluidPage(
+  titlePanel("Correlation Checker"),
+  plotOutput("myplot", height = "400px"),
+  actionButton("yes_btn", "YES", class = "btn-success"),
+  actionButton("no_btn", "NO", class = "btn-danger"),
+  verbatimTextOutput("status")
+)
+
+server <- function(input, output, session) {
+  # Keep track of which row (pair) we are currently showing
+  currentIndex <- reactiveVal(1)
+  
+  # We'll store answers in a reactiveValues object *within* Shiny,
+  # and then copy them to a global data frame after each click.
+  answers <- reactiveValues(
+    data = data.frame(
+      source_node = character(),
+      target_node = character(),
+      answer      = character()
+    )
+  )
+  
+  # Render the plot for the current pair
+  output$myplot <- renderPlot({
+    i <- currentIndex()
+    if (i <= nrow(pairs_df)) {
+      src <- pairs_df$source_node[i]
+      trg <- pairs_df$target_node[i]
+      # cor_plot is your custom function from earlier
+      print(cor_plot(src, trg, combined_edges))
+    }
+  })
+  
+  # Observe the YES button
+  observeEvent(input$yes_btn, {
+    i <- currentIndex()
+    if (i <= nrow(pairs_df)) {
+      # Record "Yes" for the current pair
+      ans <- data.frame(
+        source_node = pairs_df$source_node[i],
+        target_node = pairs_df$target_node[i],
+        answer = "Yes"
+      )
+      answers$data <- rbind(answers$data, ans)
+      
+      # Copy to global environment so you can inspect it immediately
+      assign("my_shiny_answers", answers$data, envir = .GlobalEnv)
+      
+      # Move on to next pair
+      currentIndex(i + 1)
+    }
+  })
+  
+  # Observe the NO button
+  observeEvent(input$no_btn, {
+    i <- currentIndex()
+    if (i <= nrow(pairs_df)) {
+      # Record "No" for the current pair
+      ans <- data.frame(
+        source_node = pairs_df$source_node[i],
+        target_node = pairs_df$target_node[i],
+        answer = "No"
+      )
+      answers$data <- rbind(answers$data, ans)
+      
+      # Copy to global environment so you can inspect it immediately
+      assign("my_shiny_answers", answers$data, envir = .GlobalEnv)
+      
+      # Move on to next pair
+      currentIndex(i + 1)
+    }
+  })
+  
+  # Show the status (progress) in the main panel
+  output$status <- renderPrint({
+    i <- currentIndex()
+    n <- nrow(pairs_df)
+    if (i <= n) {
+      paste("Currently checking pair #", i, "of", n)
+    } else {
+      "All pairs checked! You can now close the app."
+    }
+  })
+}
+
+# Run the Shiny app
+shinyApp(ui, server)
+
+# Note that I remember at least miss-clicking 2 or 3 times
+# my_shiny_answers %>% write_tsv("data/intermediate/top_1000_pearson_yes_no_is_outlier_edge.tsv")
+```
+
+### Logistic regression to find ideal pearson spearman difference
+
+```{r}
+is_outlier_edge <- read_tsv("data/intermediate/top_1000_pearson_yes_no_is_outlier_edge.tsv")
+
+# Perform the left join
+answers_full <- combined_edges %>%
+  inner_join(is_outlier_edge, by = c("source_node", "target_node"))
+
+answers_full %>% as_tibble()
+```
+
+
+```{r}
+df <- answers_full %>%
+  mutate(
+    answer_num = ifelse(answer == "Yes", 1, 0),
+    diff_cor   = abs(r_pearson - r_spearman)
+  )
+
+fit <- glm(answer_num ~ diff_cor, data = df, family = binomial)
+summary(fit)
+
+summary(fit)
+
+# Extract coefficients
+b0 <- coef(fit)[1]  # Intercept
+b1 <- coef(fit)[2]  # Slope for diff_cor
+
+transition_value <- -b0 / b1
+transition_value
+
+library(ggplot2)
+
+# Plot diff_cor on the x-axis, answer_num on the y-axis
+ggplot(df, aes(x = diff_cor, y = answer_num)) +
+  geom_jitter(height = 0.05, width = 0) +
+  stat_smooth(method = "glm", method.args = list(family = "binomial"),
+              color = "blue", se = FALSE) +
+  labs(x = "Correlation Difference abs(Pearson - Spearman)",
+       y = "Probability of 'Yes' (yes = is_outlier)") +
+     scale_x_continuous(breaks = seq(0, 1.25, by = 0.1)) +
+    theme(panel.grid.minor.x = element_line(),
+          panel.grid.major.x = element_line())
+```
+
+For a more conservative estimate I will go with not allowing any difference over
+0.3.
+
+## Filter correlation data
+
+### Get edges that should be removed
+
+```{r}
+edges_cor_dif <- combined_edges %>% 
+    mutate(cor_diff = abs(r_pearson - r_spearman), .after = 2) %>% 
+    filter(cor_diff > 0.3) %>% 
+    select(1:3)
+
+edges_cor_dif %>% as_tibble()
+```
+
+### Remove edges
+
+```{r, fig.width=5, fig.height=5}
+cor_pears_filtered <- cor_pears
+
+for (i_row in 1:nrow(edges_cor_dif)) {
+    source_i <- edges_cor_dif[i_row,"source_node"]
+    target_i <- edges_cor_dif[i_row,"target_node"]
+    
+    cor_pears_filtered[source_i, target_i] <- NA
+    cor_pears_filtered[target_i, source_i] <- NA
+}
+
+sum(is.na(cor_pears_filtered))
+cor_pears_filtered %>% is.na %>% image
+```
+
+### Visualize new top edges
+
+```{r}
+#| column: screen-inset-shaded
+#| layout-ncol: 3
+
+clean_pears_top <- cor_pears_filtered %>% 
+    make_edge_list() %>% 
+    filter(!source_organism == target_organism) %>% 
+    filter(!(source_organism %in% c("Bac_xyl", "Bac_ova") &
+                 target_organism %in% c("Bac_xyl", "Bac_ova"))) %>% 
+    arrange(desc(abs(adjacency))) %>% 
+    select(1:4) %>% 
+    head(n = 1000) # we don't need to save all 250k edges
+
+for (i in 1:24) {
+  source_node <- clean_pears_top$source_node[i]
+  target_node <- clean_pears_top$target_node[i]
+  
+  # Make sure to provide `combined_edges`
+  cor_plot(source_node, target_node, combined_edges) %>% print()
+}
+```
+
+### Save clean correlation data
+
+```{r}
+# write_rds(cor_pears_filtered, "data/intermediate/GMM_cors_log_outlier_rm.rds")
+```
+
+## Session Info
+
+```{r}
+sessionInfo()
+```

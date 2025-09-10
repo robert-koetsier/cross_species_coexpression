@@ -1,0 +1,404 @@
+---
+title: "New GMM supplemental tables"
+author: "Robert Koetsier"
+format: html
+date: "2025-01-29"
+date-modified: last-modified
+abstract: |
+    Create new and improved supplemental tables that summarize the findings of the
+    MDb-MM co-expression analysis
+---
+
+```{r package-installation}
+#| include: false
+# Install packages if not installed yet
+
+# For setting working directory
+if (!requireNamespace("here", quietly = TRUE)) install.packages("here") 
+if (!requireNamespace("whereami", quietly = TRUE)) install.packages("whereami")
+if (!requireNamespace("quarto", quietly = TRUE)) install.packages("quarto") 
+# Other packages
+if (!requireNamespace("tidyverse", quietly = TRUE)) install.packages("tidyverse")
+# if (!requireNamespace("readxl", quietly = TRUE)) install.packages("readxl")
+```
+
+## Load libraries
+
+```{r libraries, message=FALSE}
+#| message: false
+#| warning: false
+library(tidyverse) # Libraries to load files and do data wrangling
+```
+
+## Set working directory
+
+```{r}
+# Assuming this script can be found nested in a project directory 
+if (interactive()) { # In Rstudio
+    whereami::whereami() %>% here::i_am()
+    wd <- here::here()
+} else { # When knitting
+    wd <- quarto::quarto_inspect()$dir
+}
+
+# Set working directory
+knitr::opts_knit$set(root.dir = normalizePath(wd))
+```
+
+## Load data
+
+### For applying other correlation methods
+
+```{r}
+gmm_cor_prep <- read_rds("data/intermediate/GMM_cor_prep_data.rds")
+
+gmm_cor_prep %>% as_tibble(rownames = "rownames")
+```
+
+### Carbohydrate degradation GMMs
+
+```{r}
+selected_carbohydrate_deg <- c("MF0001", "MF0002", "MF0003", "MF0004", "MF0005", "MF0006",
+                               "MF0007", "MF0008", "MF0009", "MF0010", "MF0011", "MF0012", "MF0013",
+                               "MF0014", "MF0015", "MF0016", "MF0017", "MF0018", "MF0019", "MF0020",
+                               "MF0021", "MF0022", "MF0023", "MF0078", "MF0105")
+```
+
+### GMM constituent KO
+
+```{r}
+# Initialize empty data frame
+df <- data.frame(KO=character(), MF=character(), MF_description=character(), stringsAsFactors=FALSE)
+
+# Read the input file line by line
+con <- file("data/output/GMMs.v1.07_MDb-MM_curated.txt", "r")
+current_MF <- ""
+current_description <- ""
+while (TRUE) {
+  line <- readLines(con, n = 1)
+  if (length(line) == 0) { # EOF
+    break
+  }
+
+  # Strip leading and trailing white space
+  line <- trimws(line)
+  
+  if (nchar(line) == 0) {
+    next
+  }
+
+  # Determine if this line is a MF line, KO line, or separator
+  if (substr(line, 1, 2) == "MF" || substr(line, 1, 3) == "MGB") {
+      # Split MF line into MF and description at the first tab only
+      mf_line <- unlist(str_split(line, "\t", n = 2))
+      current_MF <- mf_line[1]
+      current_description <- ifelse(length(mf_line) > 1, 
+                                    mf_line[2] %>% str_replace_all("\t", " "), 
+                                    "")
+  } else if (line == "///") {
+    # Reset current MF and description
+    current_MF <- ""
+    current_description <- ""
+  } else {
+    # Split KO line into KOs and add each to data frame
+    kos <- unlist(strsplit(line, "[\t,]"))
+    for (ko in kos) {
+      df <- rbind(df, data.frame(KO=ko, MF=current_MF, MF_description=current_description, stringsAsFactors=FALSE))
+    }
+  }
+}
+close(con)
+
+# View the dataframe
+gmm_ko_map <- df %>% as_tibble() 
+
+gmm_ko_map
+
+# Convert to list in which each MF term is the key and the KO terms are items
+gmm_ko_list <- gmm_ko_map %>% 
+    split(.$MF) %>% 
+    map(pull, var = KO)
+
+gmm_ko_list[1:3]
+```
+
+## Prepare new edge list
+
+### Calculate spearman correlation
+
+```{r}
+cor_spear <- cor(gmm_cor_prep, method = "spearman")
+
+cor_spear %>% as_tibble(rownames = "rownames")
+```
+
+### Calculate Pearson's correlation 
+
+```{r}
+cor_pears <- cor(gmm_cor_prep, method = "pearson")
+
+cor_pears %>% as_tibble(rownames = "rownames")
+```
+
+### Create edge lists
+
+```{r}
+make_edge_list <- function(cor_matrix) {
+    
+    # One of them has been re-classified
+    dimnames(cor_matrix) <- dimnames(cor_matrix) %>% 
+        map(~str_replace(.x, "Lac_bac", "Fla_pla")) 
+    
+    # Make a copy so we don't modify the input in-place
+    cor_upper_tri <- cor_matrix
+    
+    # Set lower triangle and diagonal to NA
+    cor_upper_tri[lower.tri(cor_upper_tri, diag = TRUE)] <- NA
+    
+    # Convert to tibble for pivoting
+    cor_upper_tri <- cor_upper_tri %>% 
+        as_tibble(rownames = "source_node")
+    
+    # Pivot longer to create a proper "edge list"
+    edge_list <- cor_upper_tri %>% 
+        pivot_longer(
+            cols = -source_node,
+            names_to = "target_node",
+            values_to = "r"
+        ) %>% 
+        drop_na() %>% 
+        mutate(
+            source_organism = str_sub(source_node, end = 7),
+            target_organism = str_sub(target_node, end = 7),
+            # Remove everything before the first hyphen, then extract everything
+            # up to the next hyphen for GMM ID
+            source_gmm = source_node %>% str_remove("^[^-]+-") %>% str_extract("^[^-]+"),
+            target_gmm = target_node %>% str_remove("^[^-]+-") %>% str_extract("^[^-]+"),
+            # Remove everything until the first hyphen (twice) to get the description
+            source_gmm_descr = source_node %>% str_remove("^[^-]+-") %>% str_remove("^[^-]+-"),
+            target_gmm_descr = target_node %>% str_remove("^[^-]+-") %>% str_remove("^[^-]+-")
+        ) %>% 
+        # Example adjacency measure (r^6)
+        mutate(adjacency = r^6, .after = r)
+    
+    return(edge_list)
+}
+```
+
+```{r}
+# Calculate correlation matrices outside the function
+cor_pears <- cor(gmm_cor_prep, method = "pearson")
+cor_spear <- cor(gmm_cor_prep, method = "spearman")
+
+# Build edge lists
+pears_edge_list <- make_edge_list(cor_pears)
+spear_edge_list <- make_edge_list(cor_spear)
+
+# Check results
+head(pears_edge_list)
+head(spear_edge_list)
+```
+
+### Combined data
+
+```{r}
+combine_edge_lists <- function(df1, df2) {
+  # Create an ID column to match on in each data frame
+  df1$pair_id <- paste(df1$source_node, df1$target_node, sep = "_")
+  df2$pair_id <- paste(df2$source_node, df2$target_node, sep = "_")
+  
+  # Find matches of df1 IDs in df2
+  match_idx <- match(df1$pair_id, df2$pair_id)
+  
+  # Keep only the rows where matches exist
+  matched <- !is.na(match_idx)
+  df1_matched <- df1[matched, ]
+  df2_matched <- df2[match_idx[matched], ]
+  
+  # If you want to rename the correlation columns to differentiate
+  # Pearson vs Spearman, do that here. For example:
+  names(df1_matched)[names(df1_matched) == "r"] <- "r_pearson"
+  names(df1_matched)[names(df1_matched) == "adjacency"] <- "adjacency_pearson"
+  
+  names(df2_matched)[names(df2_matched) == "r"] <- "r_spearman"
+  names(df2_matched)[names(df2_matched) == "adjacency"] <- "adjacency_spearman"
+  
+  # Bind them together. We’ll keep columns from df1, plus the r_spearman, adjacency_spearman, etc.
+  # Exclude repeated columns if desired (like source_node, target_node if they're in both).
+  combined <- cbind(
+    df1_matched,
+    df2_matched[, c("r_spearman", "adjacency_spearman")]
+  )
+  
+  return(combined)
+}
+
+```
+
+```{r}
+# Combine the Pearson and Spearman edge lists by matching on (source_node, target_node)
+combined_edges <- combine_edge_lists(pears_edge_list, spear_edge_list) %>% 
+    mutate(cor_diff = abs(r_pearson - r_spearman)) %>%  
+    mutate(`cor_diff_greater_0.3` = cor_diff > 0.3)
+
+# Inspect the combined data
+head(combined_edges)
+```
+
+## Same GMMs supplemental table
+
+```{r}
+same_gmm_edges <- combined_edges %>% 
+    filter(source_gmm == target_gmm) %>% 
+    mutate(GMM = source_gmm) %>% 
+    select(-source_gmm, -target_gmm, -target_gmm_descr) %>% 
+    arrange(desc(r_pearson)) %>% 
+    rename(GMM_description = source_gmm_descr) %>% 
+    # Add info that makes subsetting easier
+    mutate(bacteroides_pair_edge = (source_organism %in% c("Bac_xyl", "Bac_ova") &
+                 target_organism %in% c("Bac_xyl", "Bac_ova"))) %>% 
+    mutate(selected_carb_deg_gmm = (GMM %in% selected_carbohydrate_deg)) %>% 
+    # remove redundant info
+    select(-pair_id) %>% 
+    # Excess decimal are not informative
+    mutate(
+        r_pearson = round(r_pearson, 4),
+        adjacency_pearson = round(adjacency_pearson, 4),
+        r_spearman = round(r_spearman, 4),
+        adjacency_spearman = round(adjacency_spearman, 4),
+        cor_diff = round(cor_diff, 4)
+    )
+
+head(same_gmm_edges)
+
+# write_tsv(same_gmm_edges, "data/output/GMM correlation/same_GMM_correlations.tsv")
+```
+### Check for invalid edges
+
+```{r}
+inval_edges <- filter(same_gmm_edges, `cor_diff_greater_0.3`)
+
+dim(inval_edges)
+head(inval_edges)
+```
+
+There are indeed some. Let's visualize the co-expression scatter plots.
+
+```{r}
+gmm_expr_plot_prep <- read_rds("../utils/data/GMM expression data prep for visualization.rds")
+
+gmm_expr_plot_prep %>% 
+    print()
+
+cor_plot <- function(gmm1, gmm2) {
+    cor_data <- gmm_expr_plot_prep %>% 
+        # Has been reclassified, but not in original data
+        mutate(gmm_summary =  str_replace(gmm_summary, "Lac_bac", "Fla_pla")) %>% 
+        filter(gmm_summary %in% c(gmm1, gmm2)) %>% 
+        select(gmm_summary, gmm_expr, sample) %>% 
+        mutate(gmm_expr =  log(gmm_expr + sqrt(gmm_expr^2 + 1))) %>% 
+        pivot_wider(names_from = gmm_summary, values_from = gmm_expr) 
+    
+    cor_data %>%
+        ggplot(aes(x = .data[[gmm1]], y = .data[[gmm2]])) +
+        geom_point() +
+        geom_text(mapping = aes(label = sample), hjust = -.1,
+                  alpha = 0.3) +
+        ggpubr::theme_pubr() +
+        labs(x = gmm1, y = gmm2)
+}
+
+for (i in 1:10) {
+  source_node <- inval_edges$source_node[i]
+  target_node <- inval_edges$target_node[i]
+  
+  cor_plot(source_node, target_node) %>% print()
+}
+```
+
+## Within Organism supplemental table
+
+```{r}
+top_edges_within <- combined_edges %>% 
+    # Keep only within species links
+    filter(source_organism == target_organism) %>% 
+    # Keep only the top 200 edges
+    group_by(source_organism) %>% 
+    slice_max(abs(r_pearson), n = 300) %>% 
+    # Quantify how many of the KO terms that make up each GMM are shared between
+    #   the two GMMs defining each edge.
+    ungroup() %>% 
+    rowwise() %>% 
+    mutate(frac_shared_ko_vs_total_pair_ko = 
+               length(intersect(gmm_ko_list[[source_gmm]],gmm_ko_list[[target_gmm]])) / 
+               length(unique(c(gmm_ko_list[[source_gmm]],gmm_ko_list[[target_gmm]])))
+    ) %>% 
+    # remove redundant info
+    select(-pair_id) %>% 
+    # Excess decimal are not informative
+    mutate(
+        r_pearson = round(r_pearson, 4),
+        adjacency_pearson = round(adjacency_pearson, 4),
+        r_spearman = round(r_spearman, 4),
+        adjacency_spearman = round(adjacency_spearman, 4),
+        cor_diff = round(cor_diff, 4)
+    )
+
+# write_tsv(top_edges_within, "data/output/GMM correlation/Top_300_GMM_within_species_correlations.tsv")
+
+dim(top_edges_within)
+head(top_edges_within)
+```
+
+## Top Xcor edges
+
+```{r}
+new_top_xcor_edges <- combined_edges %>% 
+    filter(!source_organism == target_organism) %>% 
+    filter(!(source_organism %in% c("Bac_xyl", "Bac_ova") &
+                 target_organism %in% c("Bac_xyl", "Bac_ova"))) %>% 
+    arrange(desc(abs(r_pearson))) %>% 
+    filter(!cor_diff_greater_0.3) %>% 
+    head(n = 1000) %>%  # we don't need to save all 250k edges
+    # remove redundant info
+    select(-pair_id) %>% 
+    # Excess decimal are not informative
+    mutate(
+        r_pearson = round(r_pearson, 4),
+        adjacency_pearson = round(adjacency_pearson, 4),
+        r_spearman = round(r_spearman, 4),
+        adjacency_spearman = round(adjacency_spearman, 4),
+        cor_diff = round(cor_diff, 4)
+    )
+
+dim(new_top_xcor_edges)
+head(new_top_xcor_edges)
+
+# write_tsv(new_top_xcor_edges, "data/output/GMM correlation/Top_1000_GMM_cross_species_correlations_wo_Bac_xyl_vs_Bac_ova_edges.tsv") 
+```
+
+### How many high co-expression values
+
+Quick check since it seems like something that could be nice to mention in the paper.
+
+```{r}
+strong_xcor_edges <- combined_edges %>% 
+    filter(!source_organism == target_organism) %>% 
+    filter(!(source_organism %in% c("Bac_xyl", "Bac_ova") &
+                 target_organism %in% c("Bac_xyl", "Bac_ova"))) %>% 
+    arrange(desc(abs(r_pearson))) %>% 
+    filter(!cor_diff_greater_0.3)
+
+cor_vals <- strong_xcor_edges$r_pearson 
+cut_off <- 0.8
+length(which(abs(cor_vals) > cut_off)) / length(cor_vals)
+length(which(cor_vals > cut_off)) / length(cor_vals)
+length(which(cor_vals < -cut_off)) / length(cor_vals)
+
+```
+
+## Session Info
+
+```{r}
+sessionInfo()
+```

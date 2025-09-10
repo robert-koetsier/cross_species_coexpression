@@ -1,0 +1,122 @@
+---
+title: "Create combined cross-feeding figure"
+author: "Robert Koetsier"
+format: html
+date: "2024-06-27"
+date-modified: last-modified
+abstract: |
+    For the cross-species co-expression paper it is best to combine figures. The 
+    cross-feeding heatmaps will appear as a single combined panel. In this script
+    I will create the combined version.
+---
+
+```{r package-installation}
+#| include: false
+# Install packages if not installed yet
+
+# For setting working directory
+if (!requireNamespace("here", quietly = TRUE)) install.packages("here") 
+if (!requireNamespace("whereami", quietly = TRUE)) install.packages("whereami") 
+if (!requireNamespace("quarto", quietly = TRUE)) install.packages("quarto") 
+# Other packages
+if (!requireNamespace("tidyverse", quietly = TRUE)) install.packages("tidyverse")
+if (!requireNamespace("ggtext", quietly = TRUE)) install.packages("ggtext")
+if (!requireNamespace("cowplot", quietly = TRUE)) install.packages("cowplot")
+```
+
+## Load libraries
+
+```{r libraries, message=FALSE}
+#| message: false
+#| warning: false
+library(tidyverse) # Libraries to load files and do data wrangling
+```
+
+## Set working directory
+
+```{r}
+# Assuming this script can be found nested in a project directory 
+if (interactive()) { # In Rstudio
+    whereami::whereami() %>% here::i_am()
+    wd <- here::here()
+} else { # When knitting
+    wd <- quarto::quarto_inspect()$dir
+}
+
+# Set working directory
+knitr::opts_knit$set(root.dir = normalizePath(wd))
+```
+
+## Load data
+
+```{r, fig.height=5, fig.width=9}
+# Load the ggplot object of either plot
+ggplot_propdi <- read_rds("data/intermediate/ggplot_obj_propendiol_crossfeeding_heatmap.rds")
+ggplot_formate <- read_rds("data/intermediate/ggplot_obj_formate_crossfeeding_heatmap.rds")
+
+ggplot_propdi 
+```
+
+## Combining the plots
+
+```{r}
+plot_f_prep <- ggplot_formate +
+    scale_x_discrete(position = "top") +
+    theme(axis.text.x.top = ggtext::element_markdown(), 
+          axis.title.y = ggtext::element_markdown(hjust = 0, size = 11),
+          axis.title.x = ggtext::element_markdown(hjust = 0.5, size = 11),
+          legend.title = element_text(size = 10),
+          legend.text = element_text(size = 8),
+          # legend.justification.right = "top", 
+          legend.box.margin = margin(b = 40),
+          legend.box.background = element_rect(fill = NA, color = NA), 
+          plot.margin = margin(b=0)) +
+    guides(x =  guide_axis(angle = 45)) +
+    guides(fill = guide_colorbar(title.size = 4,
+                                 frame.colour = NA,
+                                 ticks.colour = "white")) +
+    labs(y = "<b>Formate Consumption</b><br>Wood-Ljungdahl Pathway",
+         x = "<b>Formate Production</b><br>Pyruvate:Formate Lyase")
+
+plot_p_prep <- ggplot_propdi +
+    scale_x_discrete(position = "top") +
+    theme(axis.title.y = ggtext::element_markdown(hjust = 0, size = 11),
+          axis.title.x = ggtext::element_markdown(hjust = 0.5, size = 11),
+          plot.margin = margin(t=0)) +
+    guides(x =  guide_axis(angle = 45)) +
+    labs(y = "<b>1,2-PD Consumption</b><br>Propionate Production IV",
+         x = "<b>1,2-Propanediol Production</b>")
+
+
+plot_f_prep
+plot_p_prep
+```
+
+```{r, fig.height=4.5, fig.width=8}
+# Combine plots 
+heatmap_combi <- ggpubr::ggarrange(plot_f_prep,
+                   plot_p_prep,
+                   nrow = 2,
+                   label.y = 1,
+                   label.x = 0.1,
+                   labels = "AUTO",
+                   legend = "right",
+                   common.legend = TRUE) 
+
+heatmap_combi
+
+# ggsave("figures/cross feeding heatmaps combined.png",
+#        height = 4.5,
+#        width = 8,
+#        device = "png")
+# ggsave("figures/cross feeding heatmaps combined.svg",
+#        height = 4.5,
+#        width = 8,
+#        device = "svg")
+```
+
+## Session Info
+
+```{r}
+sessionInfo()
+```

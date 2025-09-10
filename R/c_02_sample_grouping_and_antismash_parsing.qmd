@@ -1,0 +1,369 @@
+---
+title: "Sample grouping exploration"
+author: "Robert Koetsier"
+format: html
+date: "2024-01-23"
+date-modified: last-modified
+abstract: |
+    Before I can calculate correlation between organisms I must decide which samples
+    should be grouped. We have some data for mutant Pk, but I need to decide whether
+    that should be used as indididual organisms, or as different treatments for 
+    the same. Here I explore this, the conclusion I make is that they can be pooled.
+---
+
+```{r package-installation}
+#| include: false
+# Install packages if not installed yet
+
+# For setting working directory
+if (!requireNamespace("here", quietly = TRUE)) install.packages("here") 
+if (!requireNamespace("whereami", quietly = TRUE)) install.packages("whereami") 
+if (!requireNamespace("quarto", quietly = TRUE)) install.packages("quarto") 
+# Other packages
+if (!requireNamespace("tidyverse", quietly = TRUE)) install.packages("tidyverse")
+if (!requireNamespace("readxl", quietly = TRUE)) install.packages("readxl")
+```
+
+## Install COBAIN package
+
+```{r, message=FALSE}
+#| message: false
+if (!requireNamespace("devtools", quietly=TRUE)) install.packages("devtools")
+if (!requireNamespace("COBAIN", quietly=TRUE)) {
+    devtools::install_github("zreitz/COBAIN", 
+                             build_vignettes = TRUE,
+                             auth_token = "ghp_GEG...")
+}
+# To view the vignette
+# vignette("COBAIN", package = "COBAIN")
+
+library(COBAIN)
+```
+
+## Load libraries
+
+```{r libraries, message=FALSE}
+#| message: false
+#| warning: false
+library(tidyverse) # Libraries to load files and do data wrangling
+library(readxl)
+```
+
+## Set working directory
+
+```{r}
+# Assuming this script can be found nested in a project directory 
+if (interactive()) { # In Rstudio
+    whereami::whereami() %>% here::i_am()
+    wd <- here::here()
+} else { # When knitting
+    wd <- quarto::quarto_inspect()$dir
+}
+
+# Set working directory
+knitr::opts_knit$set(root.dir = normalizePath(wd))
+```
+
+## Load data
+
+### Read antiSMASH output files
+
+```{r, eval=FALSE}
+#| eval: false
+
+# Find the JSON files
+antism_paths <- list.files("data/unprocessed/antiSMASH output/", 
+                           pattern = "*.json",
+                           full.names = T) %>% 
+    as.list() %>% 
+    # Add the strain name as list name
+    setNames(nm = str_extract(unlist(.), "antiSMASH output/(.*).json") %>% 
+                 str_sub(start = 18, end = -6))
+
+antism_paths
+
+# Generate antiSMASH object
+antismash_list <- map(antism_paths, parseAntismash)
+
+antismash_list
+
+write_rds(antismash_list, "data/intermediate/THOR_antiSMASH_results_parsed.rds")
+```
+
+```{r}
+antismash_list <- read_rds("data/intermediate/THOR_antiSMASH_results_parsed.rds")
+
+# Extract just the BGC regions from the antiSMASH objects
+regions_list <- map(antismash_list, getRegions)
+```
+
+```{r}
+# Convert antismash object into table
+# lapply(antismash, function(x) tabulateRegions(x)) %>% 
+#     bind_rows(.id = "BacterialStrain") %>% 
+#     relocate(type, .after = 1) 
+```
+
+### Expression - Load prepped data
+
+```{r}
+expr_list <- read_rds("data/intermediate/THOR_expression_per_strain_filtered_TMMnormalized_ARCSINHtranformed.rds")
+
+# Preview, Prints better as tibble
+expr_list[[1]] %>% as_tibble(rownames = "gene")
+```
+
+## Prepare correlations
+
+Calculate all correlations within individual genomes. Note that the loPk genotype
+has only 4 samples and is therefore not very useful for calculating correlations.
+
+```{r, eval=FALSE}
+#| eval: false
+bias_pack_list <- map(expr_list, checkCorBias)
+
+# Extract the corrected correlations
+cors_list <- map(bias_pack_list, ~.x$CorrectedCors)
+
+# Change the names by removing the organisms, otherwise the genbank annotations won't match
+cors_list <- map(cors_list, function(x) {
+    old_names <- dimnames(x)
+    new_names <- map(old_names, ~str_sub(.x, start = 4))
+    dimnames(x) <- new_names
+    x
+})
+
+write_rds(cors_list, "data/intermediate/all_correlations_within_genomes.rds", 
+          compress = "gz")
+```
+
+```{r}
+cors_list <- read_rds("data/intermediate/all_correlations_within_genomes.rds")
+```
+
+## Validate sample pooling for Pk
+
+The mutants are the same organism but with a different genotype. Pooling all Pk 
+samples will give better power for detecting co-expression. 
+
+My thought about pooling is that the mutants may have different expression, 
+and could therefore be considered as different conditions for the same species.
+If any correlation with genes from a different species disappears after including 
+the mutant samples, it is likely that the correlation of these genes was not 
+causal anyways.
+
+Equally, if correlation within an organism change, the different correlated genes
+seem like that are not entirely from the same regulatory pathway. 
+
+### Within BGC cor comparison (Pk)
+
+```{r, fig.width=9, fig.height=5}
+#| column: page
+#| layout-ncol: 2
+
+old_par <- par(mfrow = c(1,2))
+for (i in seq_along(regions_list[["Pk"]])) {
+    plotBGCCors(regions_list[["Pk"]][i], cors_list[["Pk"]])
+    title("Pk")
+    plotBGCCors(regions_list[["Pk"]][i], cors_list[["allPk"]])
+    title("allPk")
+}
+par(old_par)
+
+# plotBGCCors(regions_list[["Pk"]][14], cors_list[["Pk"]]) 
+# plotBGCCors(regions_list[["Pk"]][14], cors_list[["allPk"]])
+```
+
+The plot above make comparisons between the case of co-expression within BGCs
+with or without the mutants. Results vary, but in general I find that more of the 
+correlation (within BGC) are high for the situtation in which the mutants are 
+included. Next I check whether this is due to some odd outliers, and whether 
+the range of all correlations differs between the two cases.
+
+### Correlation outliers?
+
+```{r, fig.width=14, fig.height=10}
+#| column: screen
+#| fig-width: 14
+#| fig-height: 10
+#' @param expr_matrix A matrix that has named columns representing samples and
+#'   named rows representing genes
+#' @param genes A vector of gene names that can be found in the rownames of `expr_matrix`
+#' @param sample_groups A vector of strings that indicate which group a sample belongs
+#'   to. Should be in the same order as the columns of `expr_matrix`. 
+#'   E.g. c("A", "A", "B", "B")
+plot_cor_scatter <- function(expr_matrix, genes, sample_groups) {
+    remaining_genes <- genes[genes %in% rownames(expr_matrix)]
+    
+    if (is.null(remaining_genes)) stop("No requested genes found in expression matrix, check why.")
+    
+    expr_dat <- expr_matrix[remaining_genes,] %>% 
+        t() %>% 
+        as.data.frame()
+    
+    expr_dat[["SampleType"]] <- sample_groups
+        
+    # Install if required
+    if (!requireNamespace("GGally", quietly = TRUE)) install.packages("GGally")
+    
+    # GGally::ggpairs(expr_dat,
+    #                 mapping = aes(color = SampleType, alpha = 0.5),
+    #                 legend = c(2,1),
+    #                 upper = list(continuous = GGally::wrap("cor", size = 2.5))) +
+    #     scale_color_manual(values = c("#1C86EE", "#E31A1C", "#008B00", "#6A3D9A", "#FF7F00", "#000000",
+    #                                   "#FFD700", "#7EC0EE", "#90EE90", "#FDBF6F", "#B3B3B3", "#B03060",
+    #                                   "#FF83FA", "#00CED1", "#8B4500"))
+    
+    GGally::ggscatmat(expr_dat,
+                      color = "SampleType",
+                      alpha = 0.5) +
+        scale_color_manual(values = c("#1C86EE", "#E31A1C", "#008B00", "#6A3D9A", "#FF7F00", "#000000",
+                                      "#FFD700", "#7EC0EE", "#90EE90", "#FDBF6F", "#B3B3B3", "#B03060",
+                                      "#FF83FA", "#00CED1", "#8B4500")) +
+    theme(panel.grid = element_blank(), panel.background = element_rect(fill = "#f8f8f8")) 
+}
+
+wrap_plot_cor_scatter <- function(organism_expr, organism_antiSMASH, bgc_idx) {
+    plot_cor_scatter(expr_matrix = expr_list[[organism_expr]],
+                     genes = regions_list[[organism_antiSMASH]][[bgc_idx]] %>% 
+                         getCDS() %>% 
+                         names() %>%  
+                         {paste0(organism_expr, "_", .)},
+                     sample_groups = colnames(expr_list[[organism_expr]]) %>% str_remove_all("\\d+$"))
+} 
+
+wrap_plot_cor_scatter("Pk", "Pk", bgc_idx = 14) + ggtitle("Pk")
+wrap_plot_cor_scatter("allPk", "Pk", 14) + ggtitle("allPk")
+```
+
+The mu_FloK samples seem to have a large impact on the improving correlations. However,
+this may be a biological phenomenon, at this stage I don't see an issue to believe 
+that these samples should be excluded. However, it depends on the distribution of
+all correlations. If all are higher we do not gain info that allows us to seperate
+relevant from irrelevant correlations.
+
+Just to confirm things, I made a plot that shows the expression difference between the samples.
+
+### Gene expression plotting
+
+```{r, fig.width=10, fig.height=20}
+#| fig-width: 10
+#| fig-height: 20
+#| column: page
+
+# Visualization of the expression of individual genes
+#' @param expr_matrix A matrix that has named columns representing samples and
+#'   named rows representing genes
+#' @param genes A vector of gene names that can be found in the rownames of `expr_matrix`
+#' @param sample_groups A vector of strings that indicate which group a sample belongs
+#'   to. Should be in the same order as the columns of `expr_matrix`. 
+#'   E.g. c("A", "A", "B", "B")
+plot_genes_expr <- function(expr_matrix, genes, sample_groups) {
+    remaining_genes <- genes[genes %in% rownames(expr_matrix)]
+    
+    if (is.null(remaining_genes)) stop("No requested genes found in expression matrix, check why.")
+    
+    expr_dat <- expr_matrix[remaining_genes,] %>% 
+        t() %>% 
+        as_tibble(rownames = "Sample") %>% 
+        mutate(SampleType = sample_groups) %>% 
+        pivot_longer(-c(Sample, SampleType), 
+                     names_to = "gene_id", 
+                     values_to = "Expression (logTMM)")
+    
+    ggplot(expr_dat,
+           mapping = aes(x = SampleType, y = `Expression (logTMM)`, 
+                         color = SampleType, group = SampleType)) +
+        geom_violin(trim=FALSE) +
+        geom_boxplot(width=0.2) + 
+        geom_jitter() +
+        facet_wrap(vars(gene_id), ncol = 2) +
+        scale_color_manual(values = c("#1C86EE", "#E31A1C", "#008B00", "#6A3D9A", "#FF7F00", "#000000",
+                                      "#FFD700", "#7EC0EE", "#90EE90", "#FDBF6F", "#B3B3B3", "#B03060",
+                                      "#FF83FA", "#00CED1", "#8B4500")) +
+        ggpubr::theme_pubr() +
+        theme(axis.text.x = element_text(angle = 45, hjust = 1))
+        
+}
+
+
+wrap_plot_genes_expr <- function(organism_expr, organism_antiSMASH, bgc_idx) {
+    plot_genes_expr(expr_matrix = expr_list[[organism_expr]],
+                     genes = regions_list[[organism_antiSMASH]][[bgc_idx]] %>% 
+                         getCDS() %>% 
+                         names() %>%  
+                         {paste0("Pk_", .)},
+                     sample_groups = colnames(expr_list[[organism_expr]]) %>% str_remove_all("\\d+$"))
+}
+
+wrap_plot_genes_expr("Pk", "Pk", bgc_idx = 14) 
+wrap_plot_genes_expr("allPk", "Pk", bgc_idx = 14) 
+```
+
+### Correlation density plots
+
+```{r}
+
+#### Not currently used
+#' Create a density plot of the correlations
+#' 
+#' The diagonal and lower triangle are not included.
+#' 
+#' @param cor_matrix Symmetric correlation matrix
+#' @return A density plot
+plot_cor_density <- function(cor_matrix) {
+    cor_matrix[lower.tri(cor_matrix, diag = TRUE)] <- NA
+    
+    cor_matrix %>% 
+        as.numeric() %>% 
+        {.[!is.na(.)]} %>% 
+        as_tibble_col("Correlation") %>% 
+        ggplot(aes(x = Correlation)) +
+        geom_density(fill = "lightsteelblue") +
+        labs(title = "Distribution of all correlations",
+             x = "Correlation",
+             y = "Density") +
+        ggpubr::theme_pubr()
+}
+
+#' Create a tibble with a single column containing all cor values
+#' 
+#' The diagonal and lower triangle are removed from the data
+#' 
+#' @param cor_matrix Symmetric correlation matrix
+to_cor_column <- function(cor_matrix) {
+    cor_matrix[lower.tri(cor_matrix, diag = TRUE)] <- NA
+ 
+    cor_matrix %>% 
+        as.numeric() %>% 
+        {.[!is.na(.)]} %>% 
+        as_tibble_col("Correlation")
+}
+
+# Create a density plot with both of the sample groups to all for comparison
+list("Pk" = cors_list[["Pk"]], 
+     "allPk" = cors_list[["allPk"]]) %>% 
+    map(to_cor_column) %>% 
+    bind_rows(.id = "SampleGroup") %>% 
+    ggplot(aes(x = Correlation, fill = SampleGroup)) +
+    geom_density() +
+    labs(title = "Distribution of all correlations",
+         x = "Correlation",
+         y = "Density") +
+    ggpubr::theme_pubr() +
+    scale_fill_manual(values = c("#0000FF99", "#FF0000AA"))
+``` 
+
+The above density plot show that there are fewer high correlations when all are 
+cosidered. Thus, the fact that we observe more high correlations within BGCs of 
+the allPK sample grouping goes against the background correlation change, so 
+the high correlations are actually more meaningful.
+
+Conclusion in short: Including the mutants in the Pk sample pool increases the power
+to identify meaningful correlations (within organims).
+
+## Session Info
+
+```{r}
+sessionInfo()
+```

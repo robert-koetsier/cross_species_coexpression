@@ -1,0 +1,831 @@
+---
+title: "Validation of Formate Wood-Ljungdahl cross feeding"
+author: "Robert Koetsier"
+format: html
+date: "2023-08-15"
+date-modified: last-modified
+abstract: |
+  For the validation of cross-feeding interactions it would be neat to have some
+  experimentally confirmed cross-feeding interaction. This would allow checking 
+  to which extent the relevant genes are actually co-expressed. In previous 
+  research [@laverdegomez2019] it was found that Blautia hydrogenotrophica changes
+  the expression of the Wood-Ljungdahl pathway in co-culture vs isolated cultivation.
+  We will see whether the syncom environment shows co-expression of the pathways
+  related to the cross-feeding interaction. 
+---
+
+```{r}
+#| include: false
+# Install packages if not installed yet
+if (!requireNamespace("tidyverse", quietly = TRUE)) install.packages("tidyverse")
+if (!requireNamespace("quarto", quietly = TRUE)) install.packages("quarto") # Required for finding the quarto project root
+if (!requireNamespace("remotes", quietly = TRUE)) install.packages("remotes")
+if (!requireNamespace("BiocManager", quietly = TRUE)) install.packages("BiocManager")
+if (!requireNamespace("microbiome", quietly = TRUE)) BiocManager::install("microbiome") # Required for syncomR
+if (!requireNamespace("phyloseq", quietly = TRUE)) BiocManager::install("phyloseq") # Required for syncomR
+if (!requireNamespace("edgeR", quietly = TRUE)) BiocManager::install("edgeR") # Required for syncomR
+if (!requireNamespace("syncomR", quietly = TRUE)) remotes::install_github("microsud/syncomR") # Expression data package
+if (!requireNamespace("genefilter", quietly = TRUE)) BiocManager::install("genefilter")
+
+# For creating visualizations
+if (!requireNamespace("ggcorrplot", quietly = TRUE)) install.packages("ggcorrplot")
+```
+
+## Load libraries
+
+```{r libraries, message=FALSE}
+#| message: false
+#| warning: false
+library(tidyverse) # Libraries to load files and do data wrangling
+```
+
+## Set working directory
+
+```{r}
+# Set working directory to the project root
+
+# Assume we're either in the project directory, or one level below
+if (basename(getwd()) == "Interspecies correlation") setwd("05. Targeted search/")
+wd <- quarto::quarto_inspect()$dir
+setwd(wd)
+addwd <- function(path) file.path(wd, path)
+```
+
+## Introduction
+
+The proposed cross-feeding interaction by [@laverdegomez2019] is based on the 
+following info:
+
+> R. bromii is reported to produce ethanol, acetate and formate in pure culture with fructose as the carbon source (Herbeck and Bryant, 1974), suggesting that excess reducing equivalents are disposed largely through the production of formate and ethanol in this species.
+
+> We assume that formate produced by R. bromii in the co-culture is routed into additional acetate via the Wood-Ljungdahl pathway in B. hydrogenotrophica.
+
+> Another cluster of 7 linked genes (RUMHYD _00315 to RUMHYD _00321) that showed significant upregulation in the co-culture compared to B. hydrogenotrophica monoculture, was concerned with acetogenesis from formate and from CO2 (Supporting Information Table S3).
+
+More info like measurements of the metabolites can be found in the following figure:
+
+```{r}
+#| label: fig-paper_metabolites
+#| echo: false
+knitr::include_graphics(addwd("static/Laverde Gomez metabolite levels.png"),
+                        rel_path = FALSE)
+```
+
+The paper shows the following figure (3A) to illustrate the pathways participating
+in the metabolic interaction.
+
+```{r}
+#| label: fig-pathway
+#| echo: false
+knitr::include_graphics(addwd("static/Laverde Gomez formate acetogenesis crossfeeding figure.png"),
+                        rel_path = FALSE)
+```
+
+## Obtain the required pathway genes
+
+### Wood-Ljungdahl pathway
+
+```{r}
+gmm_hierar <- read_tsv("data/processed/GMMs.v1.07_MDb-MM_curated.names", col_names = c("GMM", "Description"))
+
+gmm_hierar %>% 
+    filter(str_detect(Description, "Wood-Ljungdahl"))
+```
+
+There is no Wood-Ljungdahl pathway among the GMMs. It might be present under a 
+different name. I will check whether some of the GMMs contain the kegg terms 
+the are found for the Wood-Ljungdahl pathway/module on 
+[here](https://www.genome.jp/module/M00377) (KEGG).
+
+```{r}
+# Information from KEGG --------------------------------
+# Entry	M00377
+# Name	Reductive acetyl-CoA pathway (Wood-Ljungdahl pathway)
+# Definition	K00198 (K05299-K15022,K22015+K25123+K25124) K01938 K01491-K01500 K00297-
+# K25007-K25008 K15023 K14138+K00197+K00194
+wl_pathway <- list(
+    Entry = "M00377",
+    Name = "Reductive acetyl-CoA pathway (Wood-Ljungdahl pathway)",
+    Definition = list(
+        "K00198",
+        c("K05299", "K15022", "K22015+K25123+K25124"),
+        "K01938",
+        c("K01491", "K01500"),
+        "K00297",
+        c("K25007", "K25008"),
+        "K15023",
+        c("K14138", "K00197", "K00194")),
+    KOs = c(
+        "K00198", "K05299", "K15022", "K22015", "K25123", "K25124", "K01938",
+        "K01491", "K01500", "K00297", "K25007", "K25008", "K15023",
+        "K14138", "K00197", "K00194")
+)
+
+
+```
+
+To find associations between GMMs and their constituent kegg terms I have to parse
+the mapping file.
+
+```{r}
+# Initialize empty data frame
+df <- data.frame(KO=character(), MF=character(), MF_description=character(), stringsAsFactors=FALSE)
+
+# Read the input file line by line
+con <- file("data/processed/GMMs.v1.07_MDb-MM_curated.txt", "r")
+current_MF <- ""
+current_description <- ""
+while (TRUE) {
+  line <- readLines(con, n = 1)
+  if (length(line) == 0) { # EOF
+    break
+  }
+
+  # Strip leading and trailing white space
+  line <- trimws(line)
+  
+  if (nchar(line) == 0) {
+    next
+  }
+
+  # Determine if this line is a MF line, KO line, or separator
+  if (substr(line, 1, 2) == "MF" || substr(line, 1, 3) == "MGB") {
+      # Split MF line into MF and description at the first tab only
+      mf_line <- unlist(str_split(line, "\t", n = 2))
+      current_MF <- mf_line[1]
+      current_description <- ifelse(length(mf_line) > 1, 
+                                    mf_line[2] %>% str_replace_all("\t", " "), 
+                                    "")
+  } else if (line == "///") {
+    # Reset current MF and description
+    current_MF <- ""
+    current_description <- ""
+  } else {
+    # Split KO line into KOs and add each to data frame
+    kos <- unlist(strsplit(line, "[\t,]"))
+    for (ko in kos) {
+      df <- rbind(df, data.frame(KO=ko, MF=current_MF, MF_description=current_description, stringsAsFactors=FALSE))
+    }
+  }
+}
+close(con)
+
+# View the dataframe
+gmm_ko_map <- df %>% as_tibble() 
+
+gmm_ko_map
+```
+
+Next, I will check if there are any GMMs that contain unusually many terms that 
+relate to the Wood-Ljungdahl pathway.
+
+```{r}
+wl_gmm_df <- gmm_ko_map %>% 
+    filter(KO %in% wl_pathway$KOs)
+
+# Compare the sets for the WL pathway
+wl_gmm_df
+
+wl_gmm_df$KO %>% length()
+wl_pathway$KOs %>% length()
+gmm_ko_map %>% 
+    filter(MF == unique(wl_gmm_df$MF))
+```
+
+It seems that there is a corresponding GMM that represents the Wood-Ljungdahl 
+pathway `"homoacetogenesis"`. It contains 10 genes that match with what I found on KEGG, the residual
+6 genes are omitted in the GMM. This might be due to intentional manual curation,
+so I will perform the rest of my analyses with this GMM.
+
+### Formate production
+
+First detect which GMMs are formate related. 
+
+```{r}
+gmm_hierar %>% 
+    filter(str_detect(Description, "formate"))
+```
+
+Let's check which is correct by investigating in more detail which KO terms are 
+contained, and which catalytic steps are present in the reaction.
+
+```{r}
+# ChatGPT code that checks the original GMM map file to reveal how many
+# catalytic steps are present for formate related terms
+
+# Assuming gmm_hierar is your data frame containing the filter condition
+filtered_data <- gmm_hierar %>% 
+  filter(str_detect(Description, "formate"))
+
+# Read the file and split it into lines
+file_lines <- readLines("data/processed/GMMs.v1.07_MDb-MM_curated.txt")
+
+# Initialize an empty list to store extracted data
+extracted_data <- list()
+
+# Loop through the filtered descriptions
+for (description in filtered_data$Description) {
+  # Find the line index where the description appears
+  line_index <- grep(description, file_lines)
+  
+  if (length(line_index) > 0) {
+    # Extract 5 lines starting from the line where the description was found
+    extracted_lines <- file_lines[max(1, line_index - 1):min(length(file_lines), line_index + 2)]
+    
+    # Add the extracted data to the list
+    extracted_data[[description]] <- extracted_lines
+  }
+}
+
+# Create a data frame containing the queries and extracted lines
+result_table <- data.frame(
+  Description = names(extracted_data),
+  Queries = sapply(extracted_data, paste, collapse = "\n")
+)
+
+# Print or further process the result_table
+cat(result_table$Queries, sep = "\n")
+```
+
+Pyruvate:formate lyase is most likely what we are looking for. The reaction that 
+it catalyses matches with the figure from the paper [@fig-pathway].
+
+Based on an online search MF0077 consumes formate instead of producing it.
+
+## Prepare expression data
+
+For a large part I can use data as I prepared it previously. However, since the 
+interaction that I'm trying to confirm includes Blautia hydrogenotropica, more 
+data preparation needs to be done. This strain is only present at the 5 final 
+timepoints, which is why it was excluded in earlier analyses. Below I prepare 
+the GMM expression for this strain.
+
+### Step 1: Load strains expression data
+
+```{r}
+# Investigate expression data 
+syncom_expr <- syncomR::SynComRawRNA
+# First Gene info, then expression values
+syncom_expr <- dplyr::relocate(syncom_expr, 
+                               c("BacterialStrain", "GeneName"), 
+                               .after = 1) 
+# Order samples by the timeseries, 3 bioreactors per timepoint
+# This is the subset of samples that were taken after Blautia Hydrogenotropica 
+#   was added.
+expr_samples <- c(
+    "F5T176","F6T176","F8T176",
+    "F5T240","F6T240","F8T240",
+    "F5T248","F6T248","F8T248",
+    "F5T264","F6T264","F8T264"
+)
+
+syncom_expr <- select(syncom_expr, 1:3, all_of(expr_samples))
+
+syncom_expr %>% dplyr::select(1:6) %>% slice_head(n=8) # Show part of the data
+
+strains_expr <- syncom_expr %>% 
+    select(-GeneName) %>% 
+    nest_by(BacterialStrain, .key = "strain_expr") %>% 
+    mutate(strain_expr = list(column_to_rownames(strain_expr, "LocusTag"))) 
+
+strains_expr
+```
+
+### Step 2: Remove low expressed genes and normalize with TMM 
+
+```{r}
+# Remove the unwanted strains
+cobain_filter <- genefilter::pOverA(p=0.5, A=10)
+
+filtered_exprs <- strains_expr %>% 
+    mutate(filtered_expr = list(
+        strain_expr[apply(strain_expr, MARGIN = 1, FUN = cobain_filter),]
+    )) %>% 
+    mutate(n_passed_filter = nrow(filtered_expr)) %>% 
+    mutate(perc_passed_filter = 100*(n_passed_filter)/nrow(strain_expr))
+
+expr_filt_normed <- filtered_exprs %>% 
+    mutate(group = list(factor(rep(letters[1 : (ncol(filtered_expr)/3)], each = 3)))) %>% 
+    mutate(dge = list(edgeR::DGEList(counts = filtered_expr, group = group) %>% 
+                          edgeR::calcNormFactors(method = "TMM"))) %>% 
+    mutate(tmm = list(edgeR::cpm(dge) %>% as.data.frame()), 
+           .keep = "unused") %>% 
+    select(BacterialStrain, tmm)
+
+expr_filt_normed
+# saveRDS(expr_filt_normed,
+#         file = addwd("data/intermediate/syncom_expr_hydrogenotropica_samples_filtered_tmm_for_wgcna.rds"))
+```
+
+### Step 3: Combine KEGG and normalized data
+
+```{r}
+# expr_filt_normed <- readRDS(file = addwd("data/intermediate/syncom_expr_hydrogenotropica_samples_filtered_tmm_for_wgcna.rds")) %>% 
+    
+expr_filt_normed_flat <- expr_filt_normed %>% 
+  # nested dataframes contain expression per species. rownames are gene names
+  # these need to be their own column to prevent loss during unnesting.
+  mutate(tmm = list(
+    tmm %>% 
+      rownames_to_column("LocusTag")
+  )) %>% 
+  unnest() %>% 
+  ungroup() 
+
+expr_filt_normed_flat
+
+### Combine KEGG and normalized expression data -------------------
+
+SynComRNAKEGG <- syncomR::SynComRNAKEGG %>% as_tibble()
+
+# KO can have multiple pathways assigned. This further pathway info is irrelevant
+#   to us, so we will remove pathway info. We only require RNA-seq counts, KO id, 
+#   Locus tag and strain.
+kegg_genes_uniq <- SynComRNAKEGG %>% 
+    select(BacterialStrain, KO, LocusTag, all_of(expr_samples)) %>% 
+    distinct() %>%  # with pathway info removed multiple rows look the same
+  arrange(BacterialStrain, LocusTag, KO)
+
+kegg_genes_uniq
+
+# Prepare for merging
+kegg_gene_links <- kegg_genes_uniq %>% 
+  select(BacterialStrain, LocusTag, KO) 
+
+# Combine KEGG gene info with normalized expression 
+kegg_norm_expr <- kegg_gene_links %>% 
+    # Inner join to only keep the genes that both have an associated KO term, and
+    # that passed filtering for low expression
+    inner_join(expr_filt_normed_flat,
+               by = join_by(BacterialStrain, LocusTag)) %>% 
+    # one important additional preparation step is to sum genes that have the same
+    # KO term. This is done otherwise internally by omixer. The issue with leaving
+    # it to the software is that at that point log transformation has been applied,
+    # summing after applying the log seems incorrect.
+    group_by(BacterialStrain, KO) %>% 
+    summarize(across(-LocusTag, .fns = sum), .groups = "drop") %>% 
+    # Transform, the hyperbolic arcsin presented here stabilizes the variance without needing pseudocount,
+    #   see http://doi.org/10.1186/s13059-021-02568-9
+    mutate(across(-c(BacterialStrain, KO), .fns = ~ log(.x + sqrt(.x^2 + 1)) ))
+
+
+kegg_norm_expr
+```
+
+### Step 4: Calculate GMM expression 
+
+```{r, eval=FALSE}
+#| eval: false
+
+# Reformat, when we use the rpm function with annotation = 2 it expects taxon 
+#   info in the first column and KO info in the second column.
+ko_expr_dat <- kegg_norm_expr %>% select(BacterialStrain, KO, all_of(expr_samples))
+ko_expr_dat[1:6, 1:5]
+
+# Note that there are special instructions to install the omixerRpm package, 
+#   I provide detail on this in "../04. Clustering/R/03a...qmd" 
+gmm_db <- omixerRpm::loadDB("GMMs.v1.07_MDb-MM_curated")
+# Note that java development kit needs to be installed to run the following
+# I used:
+# [1] "java version \"20.0.2\" 2023-07-18"                                        
+# [2] "Java(TM) SE Runtime Environment (build 20.0.2+9-78)"                       
+# [3] "Java HotSpot(TM) 64-Bit Server VM (build 20.0.2+9-78, mixed mode, sharing)"
+gmm_MDBMM_result <- omixerRpm::rpm(ko_expr_dat, 
+                       minimum.coverage = 0.5, 
+                       annotation = 2, 
+                       module.db = gmm_db)
+
+gmm_MDBMM_result <- list(
+    coverage = gmm_MDBMM_result@coverage %>% 
+        {bind_cols(gmm_MDBMM_result@annotation,.)} %>% 
+        as_tibble() %>% 
+        select(1,2,all_of(expr_samples)),
+    abundance = gmm_MDBMM_result@abundance %>% 
+        {bind_cols(gmm_MDBMM_result@annotation,.)} %>% 
+        as_tibble() %>% 
+        select(1,2,all_of(expr_samples))
+)
+
+# Save result
+# saveRDS(gmm_MDBMM_result,
+#         file = addwd("data/intermediate/GMM expression hydrog. sample taxon normalized MDb-MM data.rds"))
+```
+
+```{r}
+gmm_MDBMM_result <- readRDS(file = addwd("data/intermediate/GMM expression hydrog. sample taxon normalized MDb-MM data.rds"))
+
+# Print to check
+gmm_MDBMM_result$coverage
+gmm_MDBMM_result$abundance
+```
+
+## Exploration of target pathways
+
+```{r}
+formate_prod_gmm <- "MF0074"
+wl_pathway_gmm <- "MF0097"
+
+gmm_MDBMM_result$coverage %>% 
+    filter(Module %in% c(formate_prod_gmm, wl_pathway_gmm))
+
+```
+
+Many strains potentially produce formate, the is one in addition to _Blautia hydrogenotropica_ 
+that also seems to have a WL pathway. 
+
+### Quick correlation check
+
+```{r}
+gmm_MDBMM_result$abundance %>% 
+    filter(Module %in% c(formate_prod_gmm, wl_pathway_gmm)) %>% 
+    mutate(code = paste(Taxon, Module, sep = "_"), .keep = "unused") %>% 
+    column_to_rownames("code") %>% 
+    t() %>% 
+    cor() %>% 
+    DT::datatable()
+```
+
+The interaction between _B. hydrogenotrophica_ and _R. Bromii_ that we came to investigate does not stand out based on these correlation
+results, 0.34. The best match for _B. hydrogenotrophica_ is _F. prausnitzii_, with a 
+correlation of 0.71. Let's investigate the expression profiles.
+
+## Visualization of expression
+
+### Collect locus identifiers
+
+```{r}
+gmm_kos_formate <- gmm_ko_map %>% 
+    filter(MF %in% formate_prod_gmm) %>% 
+    pull(KO)
+
+gmm_kos_wl <- gmm_ko_map %>% 
+    filter(MF %in% wl_pathway_gmm) %>% 
+    pull(KO)
+
+targets_expr <- kegg_norm_expr %>% 
+    filter(KO %in% c(gmm_kos_formate, gmm_kos_wl)) %>% 
+    mutate(pathway = ifelse(KO %in% gmm_kos_wl, "Wood-Ljungdahl", "formate production"), 
+           .after = "KO")
+
+targets_expr
+```
+
+### Prepare expression data for plotting
+
+```{r}
+plot_prep <- targets_expr %>% 
+   pivot_longer(cols = -c(1,2,3),
+                names_to = "sample", 
+                values_to = "norm_expr") %>% 
+    mutate(sample = fct_inorder(sample)) %>% 
+    mutate(reactor = str_sub(sample, end = 2))
+
+plot_prep
+```
+
+### Visualize expression data
+
+```{r, fig.height=10, fig.width=28}
+#| fig-height: 10
+#| fig-width: 28
+#| column: screen-inset-shaded
+
+plot_expression_all_species <- function(data, 
+                                        filter_genes = NULL, 
+                                        title = "", 
+                                        y_var = norm_expr,
+                                        facet_rows_super = pathway,
+                                        facet_rows_sub = reactor, 
+                                        individual_line_var = LocusTag,
+                                        color_lines_var = KO
+                                        ) {
+    
+    # To select just a subset of the genes
+    if(!is.null(filter_genes)) {
+        data <- data %>% filter(gene %in% filter_genes)
+    }
+    
+    c25 <- c("#1C86EE", "#E31A1C", "#008B00", "#6A3D9A", "#FF7F00", "#000000", 
+       "#FFD700", "#7EC0EE", "#90EE90", "#FDBF6F", "#B3B3B3", "#B03060", 
+       "#FF83FA", "#00CED1", "#8B4500", "#A52A2A", "#FB9A99", "#CAB2D6", 
+       "#EEE685", "#FF1493", "#0000FF", "#36648B", "#00FF00", "#8B8B00", 
+       "#CDCD00")
+    
+    plot <- data %>% 
+        ggplot(aes(x = sample,
+                   y = {{ y_var }}, 
+                   group = {{ individual_line_var }}, 
+                   color = {{ color_lines_var }})) +
+        geom_line(alpha = 1) +
+        labs(x = "Samples", y = "Expression", title = title) +
+        theme_classic() +
+        theme(axis.text.x = element_text(angle = 45, hjust = 1)) +
+        # ggh4x::facet_nested({{ facet_row_super }} + {{ facet_rows_sub }} ~ BacterialStrain, 
+        ggh4x::facet_nested(pathway + reactor ~ BacterialStrain, 
+                            scales = "free",
+                            independent = TRUE,
+                            axes = "y") +
+        theme(axis.text = element_text(size = 6),
+              strip.background =element_rect(color="#dedede", fill="#dedede", linetype="solid"),
+              strip.text=element_text(size=7),
+              panel.border = element_rect(fill = NA, colour = "#dedede")) +
+        scale_color_manual(values = rep(c25, 
+                                        length.out = length(unique(
+                                            pull(data, {{ color_lines_var }}))
+                                        ))
+        )
+    
+    # When to remove the legend or show the gene names
+    if(TRUE) {
+        # if(is.null(filter_genes) || !setequal(filter_genes, bigmap_hk_genes)) {
+        # plot <- plot + theme(legend.position = "none") 
+    }
+    
+    return(plot)
+}
+
+plot_expression_all_species(plot_prep,
+                            individual_line_var = KO,
+                            title = "Normalized (TMM) expression of all strains")
+# ggsave("ko plot summed identical KO.png", device = "png", height = 10, width = 28)
+```
+
+### Visualize GMM expression
+
+```{r, fig.height=10, fig.width=28}
+#| fig-height: 10
+#| fig-width: 28
+#| column: screen-inset-shaded
+gmm_expr_filt <- gmm_MDBMM_result$abundance %>% 
+    filter(Module %in% c(formate_prod_gmm, wl_pathway_gmm)) %>% 
+    mutate(pathway = ifelse(Module == wl_pathway_gmm, "Wood-Ljungdahl", "formate production"), 
+           .after = "Module")
+
+gmm_expr_filt
+
+gmm_expr_prep <- gmm_expr_filt %>% 
+   pivot_longer(cols = -c(1,2,3),
+                names_to = "sample", 
+                values_to = "gmm_expr") %>% 
+    mutate(sample = fct_inorder(sample)) %>% 
+    mutate(reactor = str_sub(sample, end = 2)) %>% 
+    dplyr::rename(BacterialStrain = Taxon)
+
+gmm_expr_prep
+
+plot_expression_all_species(gmm_expr_prep, 
+                            title = "GMM expression", 
+                            y_var = gmm_expr,
+                            individual_line_var = Module,
+                            color_lines_var = Module)
+# ggsave("gmm plot summed identical KO.png", device = "png", height = 10, width = 28)
+                                        
+```
+
+### Visualize expression WL KEGG definition
+
+So far I have used the GMM KEGG terms mappings to find genes that are path of the 
+pathways of interest. However, there were slight differences in the KEGG terms
+that I found for the Wood-Ljungdahl pathway online. To see if this makes any 
+difference I will make the same visualization with the KEGG terms found online.
+
+```{r, fig.height=10, fig.width=28}
+#| fig-height: 10
+#| fig-width: 28
+#| column: screen-inset-shaded
+online_wl_prep <- kegg_norm_expr %>% 
+    filter(KO %in% c(gmm_kos_formate, wl_pathway$KOs)) %>% 
+    mutate(pathway = ifelse(KO %in% wl_pathway$KOs, "Wood-Ljungdahl", "formate production"), 
+           .after = "KO") %>% 
+   pivot_longer(cols = -c(1,2,3,4),
+                names_to = "sample", 
+                values_to = "norm_expr") %>% 
+    mutate(sample = fct_inorder(sample)) %>% 
+    mutate(reactor = str_sub(sample, end = 2))
+
+plot_expression_all_species(online_wl_prep,
+                            individual_line_var = KO,
+                            title = "Online WL terms - Normalized (TMM) expression of all strains")
+```
+
+Not much difference...
+
+## Conclusion cross-feeding interaction validation
+
+Based on the checks in this script the cross-feeding interaction in not found back
+as a clear correlation match.
+
+## Grouping redundancy
+
+While there is no clear correlation of WL pathway expression with any strains' 
+formate production, this might be due to multiple strains contributing to formate
+production. As a final check it would be interesting to see whether the combination
+of all pyruvate:formate lyase expression will correlate better with the WL pathway
+expression.
+
+```{r}
+# Note that the following function should be double checked. in my future script
+#   ../07. THOR/07_between_bgc_coex.../ I discarded this because the WGCNA function
+#   gives different results.
+
+# Extract the loadings of the PCs, similar to module eigengenes
+# strain_expr here should have genes in columns and samples in rows
+extract_pcs <- function(strain_expr, strain_name, nPC = 1) {
+    zscore_counts <- scale(strain_expr)
+    # Perform PCA
+    pca_result <- prcomp(t(zscore_counts))
+    
+    pca_result$rotation %>% 
+        as.data.frame() %>% 
+        select(all_of(1:nPC)) #%>%  rename_with(~ paste(strain_name, .x, sep = "_"))
+}
+
+pca_prep <- gmm_MDBMM_result$abundance %>% 
+    filter(Module == formate_prod_gmm) %>% 
+    select(-Module) %>% 
+    column_to_rownames("Taxon") %>% 
+    t()
+
+pca_prep %>% 
+    extract_pcs() 
+```
+
+### Visualize grouped pathway expression 
+
+```{r, fig.height=7, fig.width=7}
+#| fig-height: 7
+#| fig-width: 7
+pca_formate_prod <- pca_prep %>% 
+    extract_pcs() %>% 
+    rownames_to_column("sample") %>% 
+    pivot_wider(values_from = PC1, names_from = "sample") %>% 
+    select(all_of(expr_samples)) %>%  # order should be correct but just in case
+    mutate(Taxon = "Combined_strains",
+           Module = "MF0074",
+           pathway = "formate production",
+           .before = 1
+           )
+
+pca_formate_prod
+
+gmm_expr_filt2 <- gmm_MDBMM_result$abundance %>% 
+    filter(Module %in% c(wl_pathway_gmm)) %>% 
+    mutate(pathway = ifelse(Module == wl_pathway_gmm, "Wood-Ljungdahl", "formate production"), 
+           .after = "Module")
+
+gmm_expr_filt2
+
+gmm_expr_pca <- bind_rows(pca_formate_prod, gmm_expr_filt2) %>% 
+   pivot_longer(cols = -c(1,2,3),
+                names_to = "sample", 
+                values_to = "gmm_expr") %>% 
+    mutate(sample = fct_inorder(sample)) %>% 
+    mutate(reactor = str_sub(sample, end = 2)) %>% 
+    dplyr::rename(BacterialStrain = Taxon)
+
+gmm_expr_pca
+
+plot_expression_all_species(gmm_expr_pca, 
+                            title = "GMM expression, formate combined PCA", 
+                            y_var = gmm_expr,
+                            individual_line_var = Module,
+                            color_lines_var = Module)
+```
+
+These patterns also do not seem to have an ideal match.
+
+## Formate abundance metabolomics
+
+```{r}
+#| layout-ncol: 2
+#| column: page
+
+plot_metabolite_abundance <- function(metabolite = Formate, 
+                                      line_color = "steelblue") {
+    metabolite_abundance <- read_csv("data/raw/metabolites_hplc_mdbmm.csv", 
+                                     show_col_types = FALSE) %>% 
+        filter(RNASeq == "YES") %>% 
+        filter(AssayIdentifier %in% expr_samples) %>% 
+        dplyr::rename(sample = AssayIdentifier) %>% 
+        mutate(sample = fct_inorder(sample)) %>% 
+        select(sample, {{ metabolite }})
+    
+    metabolite_abundance
+    
+    metabolite_abundance %>% 
+        mutate(reactor = str_sub(sample, end = 2)) %>% 
+        ggplot(aes(x = sample, y = {{ metabolite }}, group = reactor)) +
+        geom_line(color = line_color) +
+        ggh4x::facet_nested(rows = vars(reactor), 
+                            scales = "free_x",
+                            independent = "x",
+                            axes = "y") +
+        theme_classic() +
+        theme(axis.text = element_text(size = 6),
+              strip.background =element_rect(color="#dedede", fill="#dedede", linetype="solid"),
+              strip.text=element_text(size=7),
+              panel.border = element_rect(fill = NA, colour = "#dedede")) 
+}
+
+plot_metabolite_abundance(Formate)
+plot_metabolite_abundance(Acetate, "darkred")
+```
+
+## Heatmap plot of correlations for presentation
+
+The conclusion of this story is more nicely presented by a heatmap, which I will
+create below. Conclusion I'm referring to is that we don't find a strong correlation 
+between the two target microbe's target pathways.
+
+```{r}
+module_selection <- gmm_MDBMM_result$abundance %>% 
+    filter(Module %in% c(formate_prod_gmm, wl_pathway_gmm)) %>% 
+    mutate(code = paste(Taxon, Module, sep = "_"), .before = 1)
+
+wl_mod_expr <- module_selection %>% 
+    filter(Module == "MF0097") %>%  
+    select(-c("code", "Module")) %>%     
+    mutate(Taxon = str_replace_all(Taxon, "_", " ")) %>% 
+    mutate(Taxon = paste(str_trunc(Taxon, width = 2, ellipsis = "."), # Abbreviate genus
+           str_remove(Taxon, ".* "))) %>% # add species again
+    mutate(Taxon = paste0("*", Taxon, "*")) %>% 
+    column_to_rownames("Taxon") %>% 
+    t()
+
+formate_mod_expr <- module_selection %>% 
+    filter(Module == "MF0074") %>% 
+    select(-c("code", "Module")) %>% 
+    mutate(Taxon = str_replace_all(Taxon, "_", " ")) %>% 
+    mutate(Taxon = str_replace(Taxon, "Lachnospiraceae bacterium", "Flavonifractor plautii")) %>% 
+    mutate(Taxon = paste(str_trunc(Taxon, width = 2, ellipsis = "."), # Abbreviate genus
+           str_remove(Taxon, ".* "))) %>% # add species again
+    mutate(Taxon = paste0("*", Taxon, "*")) %>% 
+    column_to_rownames("Taxon") %>% 
+    t()
+
+wl_mod_expr
+```
+
+
+```{r, fig.height=6, fig.width=6}
+cor_result <- cor(wl_mod_expr, formate_mod_expr)
+
+# Vertical
+cor_plot <- ggcorrplot::ggcorrplot(cor_result, 
+                       lab = T,
+                       colors = c("#B2182B", "#F7F7F7", "#2166AC"),
+                       lab_col = "#333333", 
+                       lab_size = 3,) +
+    labs(y = "Pyruvate:Formate Lyase Pathway",
+         x = "Wood-Ljungdahl Pathway") +
+    ggpubr::theme_pubclean() +
+    theme(axis.text.x = element_text(angle = 45, vjust = 1, hjust = 1),
+          legend.position = "right")
+
+cor_plot
+
+# ggsave(addwd("figures/cross feeding correlation plot.png"), device = "png",
+#        height = 7, width = 7)
+```
+
+
+```{r, fig.height=4, fig.width=8}
+cor_result <- cor(formate_mod_expr, wl_mod_expr)
+
+order_cols <- hclust(as.dist(1-cor(formate_mod_expr))) %>% pluck("order") %>% rev()
+
+# Horizontal
+cor_plot <- ggcorrplot::ggcorrplot(cor_result[order_cols,], 
+                       lab = T,
+                       # lab_col = "#333333", 
+                       lab_size = 3) +
+    labs(x = "Pyruvate:Formate Lyase Pathway",
+         y = "Wood-Ljungdahl Pathway") +
+    ggpubr::theme_pubclean() +
+    guides(fill = guide_colorbar(title.hjust = 0.5,
+                                 frame.colour = "grey",
+                                 ticks.colour = "grey")) +
+    scale_fill_gradientn(colours = corrplot::COL2("RdBu", 200), limit = c(-1,1), space = "Lab",
+                         name="Pearson\nCorrelation") +
+    theme(axis.text.x = ggtext::element_markdown(angle = 45, vjust = 1, hjust = 1),
+          axis.text.y = ggtext::element_markdown(size = 9),
+          legend.position = "right",
+          panel.border = element_blank(),
+          rect = element_blank())
+
+# Save the plot for later combining with the other cross-feeding plot
+# write_rds(cor_plot, "data/intermediate/ggplot_obj_formate_crossfeeding_heatmap.rds")
+
+cor_plot
+
+# ggsave(addwd("figures/cross feeding correlation plot horizontal.png"), device = "png",
+#        height = 4, width = 8)
+```
+
+
+## Session info
+
+```{r}
+sessionInfo()
+```
+

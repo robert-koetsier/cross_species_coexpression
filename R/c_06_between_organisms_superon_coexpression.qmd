@@ -1,0 +1,338 @@
+---
+title: "Correlation of BGC to superon between organisms"
+author: "Robert Koetsier"
+format: html
+date: "2024-03-01"
+date-modified: last-modified
+abstract: |
+    Correlation of BGCs between species shows some BGCs for which co-expression 
+    stands out, namely correlations with the koreenceine BGC expression and 
+    correlation with siderophore production. In this document I aim to investigate
+    whether among the non-BGC genes there are any other interesting associations 
+    with those key BGCs.
+---
+
+```{r package-installation}
+#| include: false
+# Install packages if not installed yet
+
+# For setting working directory
+if (!requireNamespace("here", quietly = TRUE)) install.packages("here") 
+if (!requireNamespace("whereami", quietly = TRUE)) install.packages("whereami") 
+if (!requireNamespace("quarto", quietly = TRUE)) install.packages("quarto") 
+# Other packages
+if (!requireNamespace("tidyverse", quietly = TRUE)) install.packages("tidyverse")
+# if (!requireNamespace("readxl", quietly = TRUE)) install.packages("readxl")
+
+if (!requireNamespace("BiocManager", quietly = TRUE)) install.packages("BiocManager")
+if (!requireNamespace("AnnotationHub", quietly = TRUE)) BiocManager::install("AnnotationHub")
+if (!requireNamespace("rjson", quietly = TRUE)) install.packages("rjson")
+```
+
+## Load libraries
+
+```{r libraries, message=FALSE}
+#| message: false
+#| warning: false
+library(tidyverse) # Libraries to load files and do data wrangling
+library(COBAIN)
+```
+
+## Set working directory
+
+```{r}
+# Assuming this script can be found nested in a project directory 
+if (interactive()) { # In Rstudio
+    whereami::whereami() %>% here::i_am()
+    wd <- here::here()
+} else { # When knitting
+    wd <- quarto::quarto_inspect()$dir
+}
+
+# Set working directory
+knitr::opts_knit$set(root.dir = normalizePath(wd))
+```
+
+## Load data
+
+### Correlations between organisms' genes
+
+```{r}
+load("data/intermediate/all_correlations_between_genomes.Rdata")
+
+# The following variables have been loaded
+bc_allPk_cors <- bc_allPk_cors 
+bc_fj_cors <- bc_fj_cors 
+fj_allPk_cors <- fj_allPk_cors
+
+# Preview, tibble for prettier printing
+bc_allPk_cors %>% as_tibble(rownames = "rownames")
+```
+
+### Load BGC info
+
+```{r}
+named_bgcs_list <- read_rds("data/intermediate/BGCs_refined_boundaries_with_annotations.rds")
+
+# tibble for prettier preview
+named_bgcs_list[[1]] %>% tabulateRegions() %>% as_tibble()
+
+# Add organism prefixes to gene names
+for (strain in names(named_bgcs_list)) {
+    
+    strain_bgcs <- named_bgcs_list[[strain]]
+    
+    for (bgc in names(strain_bgcs)) {
+        new_names <- paste0(strain, "_", names(strain_bgcs[[bgc]]))
+        
+        names(named_bgcs_list[[strain]][[bgc]]) <- new_names
+    }
+}
+
+# check if prefixing names worked 
+named_bgcs_list[["allPk"]][[1]] %>% names()
+```
+
+### Superons
+
+```{r}
+superons_list <- read_rds("data/intermediate/superons_all_species.rds")
+
+superons_list[["Bc"]][1:2]
+```
+
+```{r}
+# For enrichment analysis it can be good to have all the genes of a superon in 
+#   a data frame, so I can do a join one I have the correlation values
+superon_genes_list <- superons_list %>% 
+    map(~ map(.x, names)) 
+
+superon_genes_df <- superon_genes_list %>% 
+    map(enframe, name = "Superon", value = "locus_ids")
+
+superon_genes_df[[1]]
+```
+
+### Functional annotations
+
+With this info I aim to learn more about the genes that stand out based on 
+correlations, and I'll also use this info for an enrichment analysis.
+
+```{r}
+fj_eggnog <- read_tsv("data/unprocessed/functional annotations/eggNOG mapper/Fj.emapper.annotations.tsv", comment = "##", na = "-") %>% 
+    dplyr::rename(locus_id = "#query") %>% 
+    mutate(locus_id = paste0("Fj_", locus_id))
+bc_eggnog <- read_tsv("data/unprocessed/functional annotations/eggNOG mapper/Bc.emapper.annotations.tsv", comment = "##", na = "-") %>% 
+    dplyr::rename(locus_id = "#query") %>% 
+    mutate(locus_id = paste0("Bc_", locus_id))
+allpk_eggnog <- read_tsv("data/unprocessed/functional annotations/eggNOG mapper/Pk.emapper.annotations.tsv", comment = "##", na = "-") %>% 
+    dplyr::rename(locus_id = "#query") %>% 
+    mutate(locus_id = paste0("allPk_", locus_id))
+
+fj_eggnog
+```
+
+### KEGG hierarchy
+
+My genes have been annnotated with KO terms. This is very specific informations,
+so not ideally suited to do enrichment analysis (where you'd like to have also
+more general categories to learn more about the general processes that are occuring).
+
+The info here is on which categories the KO terms belong to.
+
+```{r}
+# load the version of shetty et al. as reference
+# 10.1038/s41396-022-01255-2
+# github: https://github.com/mibwurrepo/Shetty_et_al_MDbMM16/tree/master/rna_seq/data_files/kegg_classifications
+
+# kegg_hierar_ref <- read_tsv("data/unprocessed/databases/kegg/KEGG_htext_classificationDb.txt", 
+#                             col_names = c("level1", "level2", "level3", "level4", "ko_term"))
+# kegg_hierar_ref
+```
+
+
+```{r}
+kegg_hierar <- rjson::fromJSON(file = "data/unprocessed/databases/kegg/ko00001.json")
+
+kegg_hierar %>% str(max.level = 3)
+
+# Multiple steps to convert json into convenient data frame
+
+kegg_hierar_list <- list() 
+
+for (level1 in kegg_hierar$children) {
+    
+    for (level2 in level1$children) {
+        
+        for (level3 in level2$children) {
+            
+            for (level4 in level3$children) {
+                kegg_hierar_list[[level1$name]][[level2$name]][[level3$name]] <-
+                    append(kegg_hierar_list[[level1$name]][[level2$name]][[level3$name]], level4$name)
+            }
+        }
+    }
+} 
+
+kegg_hierar_df <- kegg_hierar_list %>% 
+    enframe(name = "level1", value = "children") %>% 
+    unnest(children) %>% 
+    mutate(level2 = names(children), .after = 1) %>% 
+    unnest(children) %>% 
+    mutate(level3 = names(children), .after = 2) %>% 
+    unnest(children) %>% 
+    mutate(level4 = as.character(children), .keep = "unused") %>% 
+    mutate(ko_term = str_extract(level4, "^[^ ]+")) %>% # get everything before first space
+    mutate(description = str_remove(level4, paste0(ko_term, " "))) %>% 
+    dplyr::select(-level4)
+
+rm(kegg_hierar)
+rm(kegg_hierar_list)
+
+# write_tsv(kegg_hierar_df, file = "data/intermediate/KEGG_KO_term_hierarchy.tsv")
+
+kegg_hierar_df
+```
+
+Check if KO terms occur more than once.
+
+```{r}
+kegg_hierar_df %>% 
+    group_by(ko_term) %>% 
+    mutate(n = n()) %>% 
+    arrange(desc(n), ko_term) %>% 
+    select(n, ko_term, level3, level2, level1, names(.))
+```
+
+Yes, KO terms may be categorized under multiple higher level terms. Something to
+keep in mind when preparing for later analyses.
+
+## Correlations with Superons
+
+### Correlating Pk BGC with Fj superons
+
+```{r}
+supFj_to_bgcPk_cors <- collapseCors(fj_allPk_cors, superons_list[["Fj"]], named_bgcs_list[["allPk"]])
+supBc_to_bgcPk_cors <- collapseCors(bc_allPk_cors, superons_list[["Bc"]], named_bgcs_list[["allPk"]])
+```
+
+Extracting relevant correlations. Based on between species correlation maps there
+are a few BGCs of Pk that seem to elicit a stronger response in the other species.
+
+```{r}
+# Select Pk BGCs that stood out in the BGC vs BGC correlations plots, namely
+#   koreenceine BGC_1.28, and siderophore BGC_1.22
+suprFj_bgcPk_main_cors <- supFj_to_bgcPk_cors@cors %>% 
+    as_tibble(rownames = "Superon") %>% 
+    select(Superon, BGC_1.28, BGC_1.22, BGC_1.9)
+
+suprBc_bgcPk_main_cors <- supBc_to_bgcPk_cors@cors %>% 
+    as_tibble(rownames = "Superon") %>% 
+    select(Superon, BGC_1.28, BGC_1.22, BGC_1.9)
+
+suprFj_bgcPk_main_cors
+```
+
+#### Show density of correlation with koreenceine BGC
+
+Out of curiosity, are all correlations super high?
+
+```{r}
+suprFj_bgcPk_main_cors %>% 
+    ggplot(aes(x = BGC_1.28)) +
+    geom_density(fill = "steelblue") +
+    labs(x = "Correlation", title = "Pk BGC_1.28 koreenceine vs all Fj superons") +
+    ggpubr::theme_pubr()
+```
+
+#### Correlation of individual superons with koreenceine
+
+This info is similar to the previous. I found it interesting to see how fair 
+it would be to use the superons ordered by correlation as a ranked list for 
+gene set enrichment analysis.
+
+```{r}
+suprFj_bgcPk_main_cors %>% 
+    select(Superon, BGC_1.28) %>% 
+    arrange(desc(`BGC_1.28`)) %>% 
+    ggplot() +
+    geom_point(aes(x = fct_inorder(Superon), y = `BGC_1.28`)) +
+    labs(y = "Correlation", x = "Superons, descending cors", 
+         title = "All superons of Fj correlated with Pk koreenceine BGC") +
+    ggpubr::theme_pubr() +
+    theme(axis.text.x = element_blank(), axis.ticks.x = element_blank()) 
+```
+
+No obvious reason not to allow ranks.
+
+## Add annotations to genes
+
+This can help investigating the character of the highest correlating genes.
+
+### Adding eggnog output
+
+```{r}
+suprFj_bgcPk_cors_annotated <- suprFj_bgcPk_main_cors %>% 
+    arrange(desc(`BGC_1.28`)) %>% 
+    left_join(superon_genes_df[["Fj"]], by = join_by(Superon)) %>% 
+    unnest(locus_id = locus_ids) %>% 
+    select(-locus_ids) %>% 
+    left_join(fj_eggnog, by = join_by(locus_id))
+
+suprBc_bgcPk_cors_annotated <- suprBc_bgcPk_main_cors %>% 
+    arrange(desc(`BGC_1.28`)) %>% 
+    left_join(superon_genes_df[["Bc"]], by = join_by(Superon)) %>% 
+    unnest(locus_id = locus_ids) %>% 
+    select(-locus_ids) %>% 
+    left_join(bc_eggnog, by = join_by(locus_id))
+
+suprFj_bgcPk_cors_annotated
+
+# Save results
+# write_tsv(suprFj_bgcPk_cors_annotated, "data/output/Fj_superons_vs_allPk_BGCs_correlation_annotation.tsv")
+# write_tsv(suprBc_bgcPk_cors_annotated, "data/output/Bc_superons_vs_allPk_BGCs_correlation_annotation.tsv")
+```
+
+### Add KEGG hierarchy
+
+This info will be relevant for enrichement analysis. I'm starting with Fj to see
+use well things work
+
+```{r}
+suprFj_bgcPk_kegg <- suprFj_bgcPk_cors_annotated %>% 
+    # Sorting clearly shows that there are some genes that have multiple KEGG terms, 
+    #   separated by comma.
+    # arrange(desc(nchar(KEGG_ko))) %>% 
+    # seperate the KEGG terms of each gene, so each get get its own row next.
+    mutate(KEGG_ko = str_split(KEGG_ko, ",")) %>% 
+    # unnesting will give each KO term a row, genes will be in multiple rows,
+    #   to accomodate their ko term links
+    unnest(KEGG_ko) %>% 
+    # prepare for merging by removing prefix
+    mutate(ko_term = str_remove(KEGG_ko, "^ko:"), 
+           .keep = "unused", 
+           .before = 1) %>% 
+    left_join(kegg_hierar_df, by = join_by("ko_term")) %>% 
+    # "09103 Lipid metabolism" to separate columns with  09103  Lipid metabolism
+    separate_wider_delim(starts_with("level"), 
+                         names = c("ID", "term"), 
+                         names_sep = "_",
+                         delim = " ", 
+                         too_many = "merge")
+
+suprFj_bgcPk_kegg
+```
+
+## GO enrichment with clusterprofiler
+
+First I will try to shine a light on which genes of Fj correlate well with koreenceine 
+BGC expression. I wanted to try GO first because of the natural hierarchy of the
+terms.
+
+... not included in publication and not as successful as initially hoped.
+
+## Session Info
+
+```{r}
+sessionInfo()
+```
